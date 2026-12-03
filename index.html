@@ -188,7 +188,10 @@
   .bootSpin { width:44px; height:44px; border-radius:50%; border:5px solid #57431d; border-top-color:#ffd94d; animation:bootSp .8s linear infinite; }
   @keyframes bootSp { to { transform:rotate(360deg); } }
   @media (max-width:900px){
-    #field { height:252px; }
+    #field { height:168px; } /* v40: thu nhỏ SÂN trên phone còn ~1/5 chiều cao màn hình — tướng co theo tỉ lệ sân qua hf(), hình vẫn nét vì độ phân giải vẽ giữ nguyên tỉ lệ cũ */
+    #field::before { height:40px; background-size:auto 40px; }
+    #field::after { height:36px; }
+    #skillBanner { font-size:19px; top:38px; }
     #panels { flex-direction:column; }
     #colParty, #colWare { width:100%; }
     #grid { grid-template-columns:repeat(6, 1fr); max-height:230px; overflow-y:auto; }
@@ -15761,7 +15764,7 @@ const IS_MOBILE = (() => { try { return (window.matchMedia && matchMedia("(point
 const RSCALE = IS_MOBILE ? 0.8 : 1;
 /* v35: chế độ NHẸ cho điện thoại — S.lite: null = tự động theo máy, true/false = ép buộc */
 function LITE(){ return (S && S.lite != null) ? !!S.lite : IS_MOBILE; }
-function liteScale(){ return LITE() ? 0.2 : RSCALE; } /* v39: THỬ NGHIỆM theo yêu cầu — độ phân giải vẽ trên máy nhẹ hạ xuống 1/5 để kiểm chứng lag nằm ở khâu vẽ hay khâu tính toán */
+function liteScale(){ return LITE() ? 0.62 : RSCALE; } /* v40: trả độ phân giải vẽ về mức cũ — thay vào đó thu nhỏ kích thước SÂN trên phone (CSS), hình giữ nguyên độ nét */
 let FW = 0, FH = 0; /* kích thước logic của sân, cache lại để khỏi đọc clientWidth/clientHeight mỗi khung hình (gây reflow) */
 /* v33: nạp Spine THEO NHU CẦU. Trước đây initSpine giải mã TUẦN TỰ toàn bộ ~155 bộ xương + texture rồi mới
    cho vào game — nút thắt lớn nhất lúc mở game trên điện thoại. Nay chỉ nạp SONG SONG nhóm ưu tiên của màn hình
