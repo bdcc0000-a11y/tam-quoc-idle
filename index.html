@@ -240,6 +240,7 @@
     </div>
     <div class="kv"><span>ĐÁ KỸ NĂNG</span><b id="stoneLine">💠 0 · 🔷 0</b></div>
     <button class="bbtn" id="masterBtn" style="width:100%;margin-top:8px">🌟 CÂY THIÊN MỆNH — Cây kỹ năng tổng</button>
+    <button class="bbtn" id="bossBtn" style="width:100%;margin-top:8px" onclick="startBoss()">🔒 MAP BOSS — thắng Map 16 để mở (farm trấn phái 50%)</button>
     <div class="kv"><span>SỨC MẠNH ĐỘI</span><b id="stPower">0</b></div>
     <div class="kv"><span>ĐỒNG PHE</span><b id="stSyn">—</b></div>
     <div id="buffRow" style="font-size:12.5px;color:#9fe89f;margin-top:7px;min-height:16px"></div>
@@ -15244,7 +15245,7 @@ function defState(){ return { gold:0.06, gv:32, stage:1, maxStage:1, heroes:{}, 
   items:{ book:0, talisman:0, rage:0, revive:0, stone:1, goldbag:0, food:0, elixir:0, wine:0, drum:0, trap:0, pearl:0, shield:0, wrath:0, bigelixir:0 },
   pity:{}, buffs:{ talisman:false, rageFor:-1, revive:false, atkPct:0, spdPct:0, trap:false, shieldPct:0, teamRage:0 },
   trees:{}, master:[0, 0, 0, 0, 0], stones:{ hero:0, master:0 },
-  auto:true, muted:false, last:Date.now(), freeAt:0, started:false, curGen:-1, mapClear:{}, bonds:{}, childDefs:{}, speed:1, lite:null }; }
+  auto:true, muted:false, last:Date.now(), freeAt:0, started:false, curGen:-1, mapClear:{}, bonds:{}, childDefs:{}, speed:1, lite:null, bossHero:-1 }; }
 function save(){ S.last = Date.now(); try{ localStorage.setItem("tqidle4_v1", JSON.stringify(S)); }catch(e){} }
 function load(){ try{ const r = localStorage.getItem("tqidle4_v1"); if(r){ const p = JSON.parse(r); S = Object.assign(defState(), p); S.items = Object.assign(defState().items, p.items || {}); S.buffs = Object.assign(defState().buffs, p.buffs || {}); S.stones = Object.assign(defState().stones, p.stones || {}); if(!Array.isArray(S.master) || S.master.length !== 5) S.master = [0, 0, 0, 0, 0]; if(!S.trees) S.trees = {};
       /* v32: save cũ (chưa có cờ gv) giữ vàng theo đơn vị cũ → chia 1000 đúng MỘT lần, rồi gắn cờ để lần nạp sau không chia nữa */
@@ -16163,6 +16164,17 @@ function meleeFoe(u){ let best = null, bd = 1e9; for(const e of units) if(e.kind
 /* v49: áp làn sâu lên nhãn/thanh máu của đơn vị (đáy + thứ tự vẽ) — dùng khi địch lách làn giữa trận */
 function syncLane(u){ if(!u.el || u.elBase == null) return; u.el.style.bottom = (u.elBase - (u.lane || 0)) + "px"; if(u.lane) u.el.style.zIndex = String(10 + Math.round(u.lane / 3)); }
 
+/* v56: MAP BOSS — mở sau khi thắng Map 16 (ải 160). Boss là 1 danh tướng SSR/SR luân phiên (S.bossHero, đổi sau mỗi lần thắng), đánh theo mẫu tướng địch ải 300 nhân hệ số riêng; thắng: trấn phái của chính boss rớt 50% (nhân hệ số sigx của Cây Thiên Mệnh, trần 95%), +3 đá tướng, vàng x3 và exp như ải 300. Độ khó cân để đội 3 tướng Lv100 có đồ mới qua nổi */
+const BOSS_HP_MUL = 400, BOSS_ATK_MUL = 12, BOSS_ESCORT_ST = 160;
+let bossRun = false;
+function bossUnlocked(){ return S.maxStage > 160; }
+function rollBoss(){ const pool = HEROES.map((h, i) => i).filter(i => HEROES[i].grade === "SSR" || HEROES[i].grade === "SR"); S.bossHero = pool[Math.floor(Math.random() * pool.length)]; }
+function startBoss(){
+  if(!bossUnlocked()) return;
+  if(S.bossHero == null || S.bossHero < 0) rollBoss();
+  bossRun = true;
+  startStage(); renderAll();
+}
 function startStage(){
   units.forEach(u => u.el && u.el.remove()); units = []; projectiles.forEach(p => p.el.remove()); projectiles = [];
   spawnQueue = []; reviveUsed = 0;
@@ -16191,26 +16203,29 @@ function startStage(){
   const mi = mapIdxOf(st), local = localOf(st);
   const mbg = $("mapBg"); if(mbg) mbg.style.backgroundImage = "url(" + MAPBG[mi % MAPBG.length] + ")";
   if(S.curGen == null || S.curGen < 0) S.curGen = drawGeneral(mi);
-  const gi = S.curGen, eg = HEROES[gi];
-  const mini = local === 5;
-  const eLvl = st, grow = 1 + 0.14 * (eLvl - 1);
+  const gi = bossRun ? S.bossHero : S.curGen, eg = HEROES[gi];
+  const mini = !bossRun && local === 5;
+  const eLvl = bossRun ? 300 : st, grow = 1 + 0.14 * (eLvl - 1);
   const gen = { img:eg.img, name:(mini ? "⚔️ Thủ lĩnh " : "") + eg.name + " (Địch)", animSet:"hero", idx:gi, isGeneral:true,
-    hp:(genVBase(st) * 9 + 70) * grow * 0.85 * (mini ? 1.6 : 1) * (local === 10 ? 1.15 : 1), atk:genVBase(st) * grow * 0.9 * (mini ? 1.3 : 1), int:genVBase(st) * grow * 0.9 * (mini ? 1.3 : 1) * (heroProfile(gi).int / heroProfile(gi).str), crit:8, cdmg:150, spd:1, rageRate:1 };
-  const mobN = comp.mobs;
+    hp:(genVBase(st) * 9 + 70) * grow * 0.85 * (mini ? 1.6 : 1) * (!bossRun && local === 10 ? 1.15 : 1) * (bossRun ? BOSS_HP_MUL : 1), atk:genVBase(st) * grow * 0.9 * (mini ? 1.3 : 1) * (bossRun ? BOSS_ATK_MUL : 1), int:genVBase(st) * grow * 0.9 * (mini ? 1.3 : 1) * (heroProfile(gi).int / heroProfile(gi).str) * (bossRun ? BOSS_ATK_MUL : 1), crit:8, cdmg:150, spd:1, rageRate:1 };
+  if(bossRun) spawnQueue.push(gen); /* v56: boss dẫn đầu đoàn quân, không núp sau lính */
+  const mobN = bossRun ? 3 : comp.mobs;
   for(let k = 0; k < mobN; k++){
     const m = MOBS[(st + mi * 3 + k) % MOBS.length];
     spawnQueue.push({ img:m.img, name:m.name, animSet:"foe", idx:-1, isGeneral:false,
-      hp:growC(26, 1.085, st, 1.030) * (0.8 + Math.random() * 0.35), atk:growC(2.4, 1.075, st, 1.004), crit:3, cdmg:130, spd:1, rageRate:0 });
-    if(k === 0) spawnQueue.push(gen);
+      hp:growC(26, 1.085, bossRun ? BOSS_ESCORT_ST : st, 1.030) * (0.8 + Math.random() * 0.35), atk:growC(2.4, 1.075, bossRun ? BOSS_ESCORT_ST : st, 1.004), crit:3, cdmg:130, spd:1, rageRate:0 });
+    if(k === 0 && !bossRun) spawnQueue.push(gen);
   }
-  if(comp.boss) spawnQueue.push({ img:comp.boss.img, name:"BOSS " + comp.boss.name, animSet:"foe", idx:-1, isGeneral:false, boss:true,
+  if(comp.boss && !bossRun) spawnQueue.push({ img:comp.boss.img, name:"BOSS " + comp.boss.name, animSet:"foe", idx:-1, isGeneral:false, boss:true,
     hp:growC(230, 1.10, st, 1.030), atk:growC(6, 1.09, st, 1.004), crit:5, cdmg:150, spd:0.9, rageRate:0 });
   setBgm(stageBgmKey());
-  if(local === 5 || local === 10 || comp.boss) playSfx("bossin", .5);
+  if(local === 5 || local === 10 || comp.boss || bossRun) playSfx("bossin", .5);
   /* v46: bỏ hai dòng chữ trên sân (tên map + dòng thu phục) theo yêu cầu của anh — chỉ còn nhãn Map/Ải cạnh gold */
   $("stageLabel").textContent = "Map " + (mi + 1) + "/30 · Ải " + local + "/10";
+  if(bossRun) $("stageLabel").textContent = "👹 MAP BOSS — " + HEROES[S.bossHero].name;
   bState = "fight"; spawnTimer = 0.2;
   renderBuffs(); renderPartyInfo();
+  if(bossRun) queuePrewarm([HEROES[S.bossHero].img]);
   prewarmForStage(st); /* v34: xếp hàng nạp trước bộ tướng của ải này + ải kế, rút dần trong frame() */
   evictChars(); /* v41: giải phóng texture các bộ không cần cho ải này/kế — giữ RAM điện thoại luôn nhẹ */
 }
@@ -16587,6 +16602,31 @@ function winStage(){
   bState = "end"; bTimer = 1.3;
   const st = S.stage;
   const mbW = masterBonuses();
+  if(bossRun){
+    bossRun = false; pendingCapture = false;
+    playSfx("win", .55);
+    const goldB = (0.016 + 300 * 0.008) * (0.9 + Math.random() * 0.25) * (1 + mbW.goldPct / 100) * 3;
+    S.gold += goldB;
+    const expB = Math.round((25 + 300 * 6) * (1 + 300 * 0.055) * (1 + mbW.expPct / 100));
+    for(const p of S.party) if(p >= 0) gainExp(p, expB);
+    for(const hi2 of Object.keys(S.heroes)) if(!S.party.includes(+hi2)) gainExp(+hi2, Math.round(expB * (mbW.benchxp || 40) / 100));
+    S.stones.hero += 3;
+    let msgB = "👹 HẠ BOSS " + HEROES[S.bossHero].name + "! +" + fmtG(goldB) + " 🪙 · 💠 +3 đá tướng · exp như ải 300";
+    if(Math.random() < Math.min(0.95, 0.5 * (mbW.sigx || 1))){
+      if(!sigOwned(S.bossHero)){ addItem({ t:6, sig:S.bossHero }); msgB += " · 🎁 TRẤN PHÁI: " + sigName(S.bossHero) + " của " + HEROES[S.bossHero].name + "!"; }
+      else {
+        const cands = HEROES.map((h, i) => i).filter(i => (HEROES[i].grade === "SSR" || HEROES[i].grade === "SR") && !sigOwned(i));
+        if(cands.length){ const g2 = cands[Math.floor(Math.random() * cands.length)]; addItem({ t:6, sig:g2 }); msgB += " · 🎁 TRẤN PHÁI: " + sigName(g2) + " của " + HEROES[g2].name + "!"; }
+        else { S.gold += 2; msgB += " · 🎁 (đã đủ trấn phái SSR/SR — đổi +2 🪙)"; }
+      }
+    }
+    if(Math.random() < 0.5){ S.stones.master += 1; msgB += " · 🔷 +1 đá Thiên Mệnh"; }
+    floatTxt(msgB, "#ffd94d", fw() * 0.16, 19);
+    rollBoss();
+    pendingNext = () => { startStage(); renderAll(); };
+    save(); renderAll();
+    return;
+  }
   const gold = (0.016 + st * 0.008) * (0.9 + Math.random() * 0.25) * (1 + mbW.goldPct / 100);
   S.gold += gold;
   floatTxt("🎉 THẮNG ẢI " + st + "! +" + fmtG(gold) + " 🪙", "#ffd94d", fw() * 0.3, 21);
@@ -16650,6 +16690,16 @@ function winStage(){
   pendingNext = () => { if(S.auto && st === S.stage) S.stage = Math.min(300, st + 1); startStage(); renderAll(); };
 }
 function loseStage(){
+  if(bossRun){
+    bossRun = false; pendingCapture = false; playSfx("defeat", .5);
+    bState = "end"; bTimer = 1.6;
+    floatTxt("👹 Boss quá mạnh — đội hình tan vỡ! Luyện thêm rồi thách đấu lại (ải chính không bị lùi).", "#ff9d7a", fw() * 0.16, 17);
+    const consExp = Math.round((25 + 300 * 6) * (1 + 300 * 0.055) * 0.5);
+    for(const p of S.party) if(p >= 0) gainExp(p, consExp);
+    pendingNext = () => { startStage(); renderAll(); };
+    save();
+    return;
+  }
   pendingCapture = false; playSfx("defeat", .5);
   bState = "end"; bTimer = 1.6;
   const backTo = mapIdxOf(S.stage) * 10 + 1;
@@ -16721,6 +16771,16 @@ function updateBattle(dt){
   spawnTimer -= dt;
   if(spawnQueue.length && spawnTimer <= 0){ spawnNext(); spawnTimer = 0.65; }
   const now = performance.now(), fh = frontHero();
+  if(bossRun){ /* v56: chống khóa choáng liên tục trong trận boss — mỗi lần choáng tối đa 0,35s, sau đó miễn choáng 2s (áp cho cả đoàn địch, vì có chiêu choáng diện rộng) */
+    for(const u of units){
+      if(u.kind !== "enemy" || !u.alive) continue;
+      let isSt = u.stunT > now;
+      if(isSt && u.stunBlockUntil && now < u.stunBlockUntil){ u.stunT = 0; isSt = false; }
+      else if(isSt && u.stunT > now + 350) u.stunT = now + 350;
+      if(isSt) u._wasStunned = true;
+      else if(u._wasStunned){ u._wasStunned = false; u.stunBlockUntil = now + 2000; }
+    }
+  }
   if(B.lineX == null) B.lineX = fw() / 2;
   B.lineX += (fw() / 2 - B.lineX) * Math.min(1, dt * 0.035);
   B.lineX = Math.max(fw() * 0.30, Math.min(fw() * 0.70, B.lineX));
@@ -17434,7 +17494,15 @@ function renderWhGrid(){
     g.appendChild(cell);
   }
 }
-function renderAll(){ renderPartyInfo(); renderRoster(); renderDetail(); renderStorage(); renderWare(); renderBuffs(); renderHeroGrid(); renderWhGrid(); }
+function renderAll(){ renderBossBtn(); renderPartyInfo(); renderRoster(); renderDetail(); renderStorage(); renderWare(); renderBuffs(); renderHeroGrid(); renderWhGrid(); }
+function renderBossBtn(){
+  const b = $("bossBtn"); if(!b) return;
+  if(typeof bossRun !== "undefined" && bossRun){ b.textContent = "👹 ĐANG ĐẤU BOSS: " + HEROES[S.bossHero].name + " — thắng rớt trấn phái 50%!"; b.disabled = true; return; }
+  if(!bossUnlocked()){ b.textContent = "🔒 MAP BOSS — thắng Map 16 để mở (farm trấn phái 50%)"; b.disabled = true; return; }
+  if(S.bossHero == null || S.bossHero < 0) rollBoss();
+  b.textContent = "👹 MAP BOSS: " + HEROES[S.bossHero].name + " — thách đấu! (trấn phái 50% · cần đội Lv100)";
+  b.disabled = false;
+}
 
 /* ===== Cây kỹ năng: giao diện ===== */
 const TNODE_TXT = { main:"+%v% chỉ số chính", crit:"+%v% tỉ lệ bạo kích", skill:"+%v% uy lực chiêu", spd:"+%v% tốc độ đánh",
