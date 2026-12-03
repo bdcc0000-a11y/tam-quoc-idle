@@ -9,4 +9,4 @@ Game idle Tam Quốc chạy hoàn toàn trong 1 file HTML duy nhất (`index.htm
 - Nhạc nền theo map + âm thanh chiêu theo họ skill
 - Dữ liệu lưu tự động trong trình duyệt (localStorage), chơi tiếp trên cùng máy/trình duyệt
 
-Bản hiện tại: v48 (sân đấu có chiều sâu: mỗi tướng một làn đứng lệch cao/thấp như sân khấu, vẽ theo thứ tự sau-trước; hai tướng cận chiến đứng giãn 36→58px, hàng địch giãn 52→58px — hết cảnh cả đội dồn một vạch đè lên nhau, ra dáng đối mặt duel. Giữ nguyên sức mạnh/cách tính sát thương, nền ổn định v44, zoom toàn cảnh v47).
+Bản hiện tại: v49 (hai nâng cấp: 1) địch chia nhau đấu riêng từng tướng — mỗi tướng cận chiến tiếp tối đa 2 địch thường, địch lách làn sang đối mặt đối thủ, tướng địch/boss vẫn dồn tướng đứng đầu; tướng mình đánh địch gần mình nhất. 2) Tự trang bị cho đội đi ải nay chấm điểm đồ THEO TỪNG TƯỚNG (hợp hệ Lực/Trí, vai đỡ đòn, vai hồi chiêu) và gom cả đồ tướng dự bị đang mặc vào để lựa, tướng Tiền chọn trước — không mất món nào. Giữ nền ổn định v44 + toàn cảnh v47 + làn sâu v48).
