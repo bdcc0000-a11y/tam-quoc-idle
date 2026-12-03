@@ -241,8 +241,9 @@
 
   <div class="panel" id="colStorage">
    <div id="storageSplit"><div id="storageMain">
-    <div id="storageHead"><div class="ptitle" id="storageTitle" style="cursor:pointer" title="Bấm để hiện nút tự động trang bị cho đội đi ải">📦 KHO TRANG BỊ <span style="font-size:11px;font-weight:400;color:#a68d55">(bấm vào đây: tự động trang bị)</span></div><button id="shopBtn">🏪 CỬA HÀNG</button></div>
+    <div id="storageHead"><div class="ptitle" id="storageTitle" style="cursor:pointer" title="Bấm để hiện nút tự động trang bị cho đội đi ải">📦 KHO TRANG BỊ <span style="font-size:11px;font-weight:400;color:#a68d55">(bấm vào đây: tự động trang bị / ghép đồ)</span></div><button id="shopBtn">🏪 CỬA HÀNG</button></div>
     <button class="bbtn" id="storageAutoBtn" style="display:none;width:100%;margin-bottom:8px">🪖 TỰ ĐỘNG TRANG BỊ — chỉ cho 3 tướng đang đi ải</button>
+    <button class="bbtn" id="mergeBtn" style="display:none;width:100%;margin-bottom:8px">🔀 TỰ ĐỘNG GHÉP ĐỒ TRÙNG — 2 món giống nhau (cùng loại, cùng cấp, cùng mức +) thành 1 món +1</button>
     <div id="grid"></div>
     <div id="storageTip">Mỗi món trang bị có <b>chỉ số riêng</b> (Tấn công, Máu, Tỉ lệ bạo kích, Tốc độ đánh, Hồi nộ...) — bấm chọn 1 tướng bên trái rồi bấm vào món đồ để đeo cho tướng đó. Độ hiếm càng cao càng nhiều dòng chỉ số.</div>
    </div><div id="heroGridPanel">
@@ -17587,6 +17588,31 @@ function autoEquip(){
   floatTxt(swaps ? "🪖 Đã tự mặc " + swaps + " món ngon nhất cho cả đội!" : "🪖 Đồ hiện tại đã là ngon nhất rồi", "#ffd94d", fw() * 0.35, 16);
   renderAll(); save();
 }
+/* v50: GHÉP ĐỒ TRÙNG — hai món "giống nhau" (cùng loại ô, cùng cấp bậc, cùng mức +) trong KHO gộp thành một: món có chỉ số cao hơn được giữ làm gốc và lên +1, món kia thành phôi bị tiêu. Ghép dây chuyền: 4 món +0 → 2 món +1 → 1 món +2. Chỉ ghép đồ trong kho — đồ đang đeo và đồ trấn phái không đụng tới */
+function mergeKey(it){ return it.t + "_" + it.g + "_" + (it.plus || 0); }
+function autoMergeGear(){
+  let merges = 0, again = true;
+  while(again){
+    again = false;
+    const seen = {};
+    for(let i = 0; i < S.storage.length; i++){
+      const it = S.storage[i];
+      if(!it || it.t === 6) continue;
+      const k = mergeKey(it);
+      if(seen[k] != null){
+        const j = seen[k];
+        const keep = itemScore(it) > itemScore(S.storage[j]) ? i : j;
+        S.storage[keep].plus = (S.storage[keep].plus || 0) + 1;
+        S.storage.splice(keep === i ? j : i, 1);
+        merges++; again = true; break;
+      }
+      seen[k] = i;
+    }
+  }
+  floatTxt(merges ? "🔀 Đã ghép " + merges + " lượt — đồ trùng đã gộp thành đồ +cao hơn!" : "🔀 Chưa có cặp đồ trùng nào (cùng loại, cùng cấp, cùng mức +) trong kho để ghép", "#ffd94d", fw() * 0.35, 16);
+  if(merges) sfx($("sfxUp"), .5);
+  renderAll(); save();
+}
 /* v45: tự động trang bị CHỈ cho 3 tướng đang đi ải (nút hiện khi bấm vào chữ KHO TRANG BỊ) */
 /* v49: bản này mới thật sự "lựa đồ ngon nhất + hợp nhất": gom CẢ đồ các tướng dự bị đang mặc vào chung một bể, chấm điểm theo từng tướng (itemScoreFor), tướng Tiền chọn trước rồi đến Giữa, Hậu; đồ còn lại mặc lại cho tướng dự bị theo cấp, thừa mới về kho — không mất món nào */
 function autoEquipParty(){
@@ -17604,7 +17630,8 @@ function autoEquipParty(){
   renderAll(); save();
 }
 $("autoEquipBtn").onclick = autoEquip;
-$("storageTitle").onclick = () => { const b = $("storageAutoBtn"); if(b) b.style.display = b.style.display === "none" ? "" : "none"; };
+$("storageTitle").onclick = () => { const b = $("storageAutoBtn"); if(b){ const show = b.style.display === "none" ? "" : "none"; b.style.display = show; const m = $("mergeBtn"); if(m) m.style.display = show; } };
+$("mergeBtn").onclick = () => autoMergeGear();
 $("storageAutoBtn").onclick = autoEquipParty;
 $("teamBackBtn").onclick = () => { $("teamModal").style.display = "none"; };
 $("teamSort").onchange = () => { heroSortMode = $("teamSort").value; const hs = $("heroSort"); if(hs) hs.value = heroSortMode; const ws = $("whSort"); if(ws) ws.value = heroSortMode; renderTeamModal(); renderHeroGrid(); renderWhGrid(); };
