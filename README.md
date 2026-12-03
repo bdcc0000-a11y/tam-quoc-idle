@@ -9,4 +9,4 @@ Game idle Tam Quốc chạy hoàn toàn trong 1 file HTML duy nhất (`index.htm
 - Nhạc nền theo map + âm thanh chiêu theo họ skill
 - Dữ liệu lưu tự động trong trình duyệt (localStorage), chơi tiếp trên cùng máy/trình duyệt
 
-Bản hiện tại: v43 — BẢN ĐO TÌM LAG vòng 2 (tạm thời): đo thêm các chi phí ẩn ngoài khâu vẽ (tổng thời gian frame, số khung hình dài >50ms, thời gian xử lý nạp tướng, thời gian lưu game tự động) + thêm nút tắt toàn bộ âm thanh và nút thử canvas PM-alpha; đồng hồ FPS đã đúng thời gian thật. Nền kỹ thuật: v41 (dọn bộ nhớ texture, sân phone 168px, bảng đổi tướng).
+Bản hiện tại: v44 — BẢN ỔN ĐỊNH: chốt hai thứ đã giúp máy thật đạt 61 FPS ở vòng đo (canvas WebGL premultipliedAlpha + tiếng hiệu ứng chuyển sang WebAudio giải mã một lần thay cho <audio> MP3 phát lặp), sửa đồng hồ FPS hiển thị đúng thời gian thật, gỡ toàn bộ panel đo; giữ các tối ưu trước đó (dọn bộ nhớ texture mỗi ải, sân phone 168px, texture tướng nửa cỡ ở chế độ nhẹ, bảng 🎖️ ĐỔI TƯỚNG).
