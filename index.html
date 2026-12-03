@@ -241,7 +241,8 @@
 
   <div class="panel" id="colStorage">
    <div id="storageSplit"><div id="storageMain">
-    <div id="storageHead"><div class="ptitle">📦 KHO TRANG BỊ</div><button id="shopBtn">🏪 CỬA HÀNG</button></div>
+    <div id="storageHead"><div class="ptitle" id="storageTitle" style="cursor:pointer" title="Bấm để hiện nút tự động trang bị cho đội đi ải">📦 KHO TRANG BỊ <span style="font-size:11px;font-weight:400;color:#a68d55">(bấm vào đây: tự động trang bị)</span></div><button id="shopBtn">🏪 CỬA HÀNG</button></div>
+    <button class="bbtn" id="storageAutoBtn" style="display:none;width:100%;margin-bottom:8px">🪖 TỰ ĐỘNG TRANG BỊ — chỉ cho 3 tướng đang đi ải</button>
     <div id="grid"></div>
     <div id="storageTip">Mỗi món trang bị có <b>chỉ số riêng</b> (Tấn công, Máu, Tỉ lệ bạo kích, Tốc độ đánh, Hồi nộ...) — bấm chọn 1 tướng bên trái rồi bấm vào món đồ để đeo cho tướng đó. Độ hiếm càng cao càng nhiều dòng chỉ số.</div>
    </div><div id="heroGridPanel">
@@ -276,10 +277,12 @@
 
 
 <div class="modal" id="teamModal"><div class="mbox" style="width:520px">
+  <div style="text-align:left;margin-bottom:2px"><button class="bbtn" id="teamBackBtn">⬅ Quay lại</button></div>
   <h2>🎖️ ĐỔI TƯỚNG</h2>
   <div style="color:#d8c9a3;font-size:13.5px">Bấm chọn <b style="color:#ffd94d">1 ô đội hình</b> ở trên, rồi bấm <b style="color:#ffd94d">1 tướng</b> ở dưới để đưa vào ô đó. Tướng đang ở ô khác sẽ tự hoán đổi vị trí.</div>
   <div id="teamSlots"></div>
   <button class="bbtn" id="teamRemoveBtn" style="width:100%;margin:6px 0 2px">🚫 Gỡ tướng khỏi ô đã chọn</button>
+  <div style="display:flex;align-items:center;gap:6px;justify-content:center;margin:8px 0 2px"><span style="font-size:12px;color:#a68d55">Sắp xếp:</span><select id="teamSort" style="background:#241708;color:#ffd94d;border:1px solid #57431d;border-radius:6px;font-size:12.5px;padding:4px 8px"><option value="lvl">⬆ Theo cấp</option><option value="grade">★ Theo hạng</option><option value="power">⚔ Theo sức mạnh</option><option value="name">A–Z Theo tên</option></select></div>
   <div id="teamGrid"></div>
   <button class="bbtn" id="teamCloseBtn" style="width:100%;margin-top:10px">✔ Xong — đóng</button>
 </div></div>
@@ -17100,6 +17103,7 @@ document.querySelectorAll(".slot").forEach(el => {
 /* ===== v39: bảng ĐỔI TƯỚNG (chạm ô → chạm tướng; dùng chung assignHero/unequipAll) ===== */
 function openTeamModal(){ renderTeamModal(); const m = $("teamModal"); if(m) m.style.display = "flex"; }
 function renderTeamModal(){
+  const tsel = $("teamSort"); if(tsel) tsel.value = heroSortMode;
   const ts = $("teamSlots"); if(!ts) return;
   ts.innerHTML = "";
   ["HẬU (BACK)", "TRUNG (MID)", "TIỀN (FRONT)"].forEach((label, pos) => {
@@ -17522,29 +17526,43 @@ applyMute();
 setBgm("login");
 $("autoBtn").textContent = S.auto ? "🗺️ Tự qua ải: BẬT" : "🗺️ Tự qua ải: TẮT";
 $("autoBtn").classList.toggle("on", S.auto);
+function autoEquipHero(hi){
+  const rec = S.heroes[hi]; if(!rec) return 0;
+  if(!rec.gear) rec.gear = {};
+  let swaps = 0;
+  for(let t = 0; t < 6; t++){
+    let bestIdx = -1, bestScore = rec.gear[t] ? itemScore(rec.gear[t]) : -1;
+    S.storage.forEach((it, ix) => { if(it.t === t){ const sc = itemScore(it); if(sc > bestScore){ bestScore = sc; bestIdx = ix; } } });
+    if(bestIdx >= 0){
+      const it = S.storage.splice(bestIdx, 1)[0];
+      if(rec.gear[t]) S.storage.push(rec.gear[t]);
+      rec.gear[t] = it; swaps++;
+    }
+  }
+  const six = S.storage.findIndex(it => it.t === 6 && it.sig === hi);
+  if(six >= 0 && !rec.sig){ rec.sig = { sig:hi }; S.storage.splice(six, 1); swaps++; }
+  return swaps;
+}
 function autoEquip(){
   let swaps = 0;
   const owned = Object.keys(S.heroes).map(Number);
   const order = [...S.party.filter(p => p >= 0), ...owned.filter(i => !S.party.includes(i)).sort((x, y) => heroLvl(y) - heroLvl(x))];
-  for(const hi of order){
-    const rec = S.heroes[hi]; if(!rec) continue;
-    if(!rec.gear) rec.gear = {};
-    for(let t = 0; t < 6; t++){
-      let bestIdx = -1, bestScore = rec.gear[t] ? itemScore(rec.gear[t]) : -1;
-      S.storage.forEach((it, ix) => { if(it.t === t){ const sc = itemScore(it); if(sc > bestScore){ bestScore = sc; bestIdx = ix; } } });
-      if(bestIdx >= 0){
-        const it = S.storage.splice(bestIdx, 1)[0];
-        if(rec.gear[t]) S.storage.push(rec.gear[t]);
-        rec.gear[t] = it; swaps++;
-      }
-    }
-    const six = S.storage.findIndex(it => it.t === 6 && it.sig === hi);
-    if(six >= 0 && !rec.sig){ rec.sig = { sig:hi }; S.storage.splice(six, 1); swaps++; }
-  }
+  for(const hi of order) swaps += autoEquipHero(hi);
   floatTxt(swaps ? "🪖 Đã tự mặc " + swaps + " món ngon nhất cho cả đội!" : "🪖 Đồ hiện tại đã là ngon nhất rồi", "#ffd94d", fw() * 0.35, 16);
   renderAll(); save();
 }
+/* v45: tự động trang bị CHỈ cho 3 tướng đang đi ải (nút hiện khi bấm vào chữ KHO TRANG BỊ) */
+function autoEquipParty(){
+  let swaps = 0;
+  for(const hi of S.party.filter(p => p >= 0)) swaps += autoEquipHero(hi);
+  floatTxt(swaps ? "🪖 Đã tự mặc " + swaps + " món ngon nhất cho 3 tướng đi ải!" : "🪖 Đồ của đội đi ải đã là ngon nhất rồi", "#ffd94d", fw() * 0.35, 16);
+  renderAll(); save();
+}
 $("autoEquipBtn").onclick = autoEquip;
+$("storageTitle").onclick = () => { const b = $("storageAutoBtn"); if(b) b.style.display = b.style.display === "none" ? "" : "none"; };
+$("storageAutoBtn").onclick = autoEquipParty;
+$("teamBackBtn").onclick = () => { $("teamModal").style.display = "none"; };
+$("teamSort").onchange = () => { heroSortMode = $("teamSort").value; const hs = $("heroSort"); if(hs) hs.value = heroSortMode; const ws = $("whSort"); if(ws) ws.value = heroSortMode; renderTeamModal(); renderHeroGrid(); renderWhGrid(); };
 $("heroSort").onchange = () => { heroSortMode = $("heroSort").value; renderHeroGrid(); renderWhGrid(); };
 $("whSort").onchange = () => { heroSortMode = $("whSort").value; const hs = $("heroSort"); if(hs) hs.value = heroSortMode; renderHeroGrid(); renderWhGrid(); };
 $("whOpen").onclick = () => { $("warehouseModal").style.display = "flex"; renderAll(); };
