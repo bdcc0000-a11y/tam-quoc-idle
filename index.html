@@ -160,6 +160,18 @@
   #warehouseModal #heroDetail { margin-top:10px; border-top:1px solid #57431d; padding-top:8px; }
   .mbox { background:linear-gradient(180deg,#3a2812,#241708); border:3px solid #c9a227; border-radius:16px; padding:22px 24px; text-align:center; max-width:94vw; max-height:92vh; overflow-y:auto; }
   .mbox h2 { color:#ffd94d; margin-bottom:10px; }
+  #teamSlots { display:flex; gap:8px; justify-content:center; margin:10px 0 4px; }
+  .tslot { flex:1; max-width:120px; text-align:center; cursor:pointer; }
+  .tslot .pos { font-size:11.5px; font-weight:800; color:#c9b183; margin-bottom:3px; }
+  .tslot .box { height:76px; background:#0f0b06; border:2px solid #54401e; border-radius:9px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .tslot.sel .box { border-color:#ffd94d; box-shadow:0 0 0 2px #ffd94d; }
+  .tslot .box img { max-height:72px; max-width:92%; }
+  .tslot .lv { font-size:11.5px; color:#e8dcc0; margin-top:2px; min-height:15px; }
+  #teamGrid { display:grid; grid-template-columns:repeat(auto-fill, 72px); gap:8px; justify-content:center; max-height:44vh; overflow-y:auto; padding:6px 2px; }
+  .tcell { width:72px; text-align:center; cursor:pointer; }
+  .tcell img { width:60px; height:60px; object-fit:cover; border-radius:9px; background:#0c0906; }
+  .tcell .tn { font-size:10.5px; color:#eee3cb; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tcell .tl { font-size:9.5px; color:#a68d55; }
   .mbox .buyBtn { margin:5px; min-width:180px; font-size:14.5px; padding:11px; }
   .buyBtn { background:linear-gradient(180deg,#e8b93c,#b9821e); border:2px solid #ffe9a8; color:#2a1a02; font-weight:800; border-radius:10px; padding:9px 10px; cursor:pointer; font-size:14px; }
   .buyBtn:disabled { background:#4a4033; border-color:#6a5c46; color:#9a8d76; }
@@ -230,7 +242,7 @@
     <div id="grid"></div>
     <div id="storageTip">Mỗi món trang bị có <b>chỉ số riêng</b> (Tấn công, Máu, Tỉ lệ bạo kích, Tốc độ đánh, Hồi nộ...) — bấm chọn 1 tướng bên trái rồi bấm vào món đồ để đeo cho tướng đó. Độ hiếm càng cao càng nhiều dòng chỉ số.</div>
    </div><div id="heroGridPanel">
-    <div class="ptitle" id="whOpen" style="cursor:pointer" title="Bấm để mở kho tướng lớn">🎖️ KHO TƯỚNG <span style="font-size:11px;font-weight:400;color:#a68d55">— kéo thả tướng lên ô HẬU/TRUNG/TIỀN để thay ngay giữa trận · bấm vào đây mở kho lớn</span></div>
+    <div class="ptitle" id="whOpen" style="cursor:pointer" title="Bấm để mở kho tướng lớn">🎖️ KHO TƯỚNG <span style="font-size:11px;font-weight:400;color:#a68d55">— trên phone: bấm vào ô HẬU/TRUNG/TIỀN ở panel đội hình để mở bảng đổi tướng · trên PC: kéo thả tướng lên ô đội hình · bấm vào đây mở kho lớn</span></div>
     <div style="display:flex;align-items:center;gap:6px;margin:2px 0 6px"><span style="font-size:11.5px;color:#a68d55">Sắp xếp:</span><select id="heroSort" style="background:#241708;color:#ffd94d;border:1px solid #57431d;border-radius:6px;font-size:12px;padding:3px 6px"><option value="lvl">⬆ Theo cấp</option><option value="grade">★ Theo hạng</option><option value="power">⚔ Theo sức mạnh</option><option value="name">A–Z Theo tên</option></select></div>
     <div id="heroGrid"></div>
    </div></div>
@@ -259,6 +271,15 @@
   <div id="starterChoices"></div>
 </div></div>
 
+
+<div class="modal" id="teamModal"><div class="mbox" style="width:520px">
+  <h2>🎖️ ĐỔI TƯỚNG</h2>
+  <div style="color:#d8c9a3;font-size:13.5px">Bấm chọn <b style="color:#ffd94d">1 ô đội hình</b> ở trên, rồi bấm <b style="color:#ffd94d">1 tướng</b> ở dưới để đưa vào ô đó. Tướng đang ở ô khác sẽ tự hoán đổi vị trí.</div>
+  <div id="teamSlots"></div>
+  <button class="bbtn" id="teamRemoveBtn" style="width:100%;margin:6px 0 2px">🚫 Gỡ tướng khỏi ô đã chọn</button>
+  <div id="teamGrid"></div>
+  <button class="bbtn" id="teamCloseBtn" style="width:100%;margin-top:10px">✔ Xong — đóng</button>
+</div></div>
 
 <div class="modal" id="warehouseModal"><div class="mbox whbox">
   <h2>🏯 KHO TƯỚNG</h2>
@@ -15740,7 +15761,7 @@ const IS_MOBILE = (() => { try { return (window.matchMedia && matchMedia("(point
 const RSCALE = IS_MOBILE ? 0.8 : 1;
 /* v35: chế độ NHẸ cho điện thoại — S.lite: null = tự động theo máy, true/false = ép buộc */
 function LITE(){ return (S && S.lite != null) ? !!S.lite : IS_MOBILE; }
-function liteScale(){ return LITE() ? 0.62 : RSCALE; }
+function liteScale(){ return LITE() ? 0.2 : RSCALE; } /* v39: THỬ NGHIỆM theo yêu cầu — độ phân giải vẽ trên máy nhẹ hạ xuống 1/5 để kiểm chứng lag nằm ở khâu vẽ hay khâu tính toán */
 let FW = 0, FH = 0; /* kích thước logic của sân, cache lại để khỏi đọc clientWidth/clientHeight mỗi khung hình (gây reflow) */
 /* v33: nạp Spine THEO NHU CẦU. Trước đây initSpine giải mã TUẦN TỰ toàn bộ ~155 bộ xương + texture rồi mới
    cho vào game — nút thắt lớn nhất lúc mở game trên điện thoại. Nay chỉ nạp SONG SONG nhóm ưu tiên của màn hình
@@ -17003,6 +17024,7 @@ function assignHero(i){
 document.querySelectorAll(".slot").forEach(el => {
   el.onclick = () => {
     const p = parseInt(el.dataset.pos);
+    if(IS_MOBILE){ selSlot = p; openTeamModal(); return; } /* v39: phone mở bảng đổi tướng riêng — ô lớn, chạm là thay, khỏi kéo thả xuyên panel */
     // bấm ô: chọn ô (bấm lại vào ô có tướng để rút tướng ra)
     if(selSlot === p && S.party[p] >= 0){
       const hi = S.party[p], left = unequipAll(hi);
@@ -17013,6 +17035,46 @@ document.querySelectorAll(".slot").forEach(el => {
     selSlot = selSlot === p ? -1 : p; renderPartyInfo();
   };
 });
+/* ===== v39: bảng ĐỔI TƯỚNG (chạm ô → chạm tướng; dùng chung assignHero/unequipAll) ===== */
+function openTeamModal(){ renderTeamModal(); const m = $("teamModal"); if(m) m.style.display = "flex"; }
+function renderTeamModal(){
+  const ts = $("teamSlots"); if(!ts) return;
+  ts.innerHTML = "";
+  ["HẬU (BACK)", "TRUNG (MID)", "TIỀN (FRONT)"].forEach((label, pos) => {
+    const hi = S.party[pos];
+    const d = document.createElement("div");
+    d.className = "tslot" + (selSlot === pos ? " sel" : "");
+    d.innerHTML = "<div class='pos'>" + label + "</div><div class='box'>" + (hi >= 0 ? "<img src='" + IMG[HEROES[hi].img] + "'>" : "<span style='color:#6a5c46;font-size:12px'>TRỐNG</span>") + "</div><div class='lv'>" + (hi >= 0 ? HEROES[hi].name + " Lv" + heroLvl(hi) : "") + "</div>";
+    d.onclick = () => { selSlot = pos; renderTeamModal(); renderPartyInfo(); }; /* trong bảng đổi tướng: bấm ô là chọn luôn, không bật/tắt — tránh bấm nhầm làm mất lựa chọn khi sắp bấm Gỡ */
+    ts.appendChild(d);
+  });
+  const rb = $("teamRemoveBtn"); if(rb) rb.disabled = !(selSlot >= 0 && S.party[selSlot] >= 0);
+  const g = $("teamGrid"); if(!g) return;
+  g.innerHTML = "";
+  ownedSorted().forEach(i => {
+    const h = HEROES[i], inPos = S.party.indexOf(i);
+    const cell = document.createElement("div");
+    cell.className = "tcell";
+    cell.innerHTML = "<img src='" + IMG[h.img] + "' style='border:2px solid " + GRADECOLOR[h.grade] + "'>" +
+      "<div class='tn'>" + h.name + "</div><div class='tl'>Lv" + heroLvl(i) + " · " + h.grade + (inPos >= 0 ? " · ĐANG Ở " + ["HẬU", "TRUNG", "TIỀN"][inPos] : "") + "</div>";
+    cell.onclick = () => {
+      if(selSlot < 0){ floatTxt("👆 Chọn 1 ô đội hình ở trên trước đã", "#ffd94d", fw() * 0.3, 14); return; }
+      const p = selSlot;
+      assignHero(i);
+      selSlot = p; renderPartyInfo(); renderTeamModal();
+    };
+    g.appendChild(cell);
+  });
+}
+$("teamRemoveBtn").onclick = () => {
+  if(selSlot < 0 || S.party[selSlot] < 0) return;
+  const hi = S.party[selSlot], left = unequipAll(hi);
+  S.party[selSlot] = -1;
+  floatTxt("↩️ " + HEROES[hi].name + " rời đội — đồ đã trả về kho" + (left ? " (kho đầy, còn " + left + " món trên người)" : ""), "#c9b183", fw() * 0.35, 14);
+  renderAll(); startStage(); save(); renderTeamModal();
+};
+$("teamCloseBtn").onclick = () => { $("teamModal").style.display = "none"; };
+
 function bondLine(i){
   let best = null;
   for(const k of Object.keys(S.bonds || {})){
