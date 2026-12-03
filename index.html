@@ -34,6 +34,8 @@
   .proj2 { position:absolute; z-index:15; pointer-events:none; }
   .proj2 img { width:72px; height:24px; mix-blend-mode:screen; transform:translate(-46%, 50%); filter:drop-shadow(0 0 6px rgba(255,190,80,.85)); }
   .floatTxt { position:absolute; font-weight:900; pointer-events:none; text-shadow:0 2px 3px #000; z-index:40; animation:floatUp .85s ease-out forwards; }
+  body.lite .unit .uname, body.lite .floatTxt, body.lite .proj { text-shadow:none; }
+  body.lite #skillBanner { text-shadow:0 2px 3px #000; }
   @keyframes floatUp { 0%{opacity:0; transform:translateY(6px) scale(.8);} 15%{opacity:1; transform:translateY(0) scale(1.12);} 100%{opacity:0; transform:translateY(-64px) scale(1);} }
   /* panels */
   #panels { display:flex; gap:8px; padding:8px; max-width:1240px; margin:0 auto; align-items:flex-start; }
@@ -239,6 +241,7 @@
 <div id="bottomBar">
   <button class="bbtn on" id="autoBtn">🗺️ Tự qua ải: BẬT</button>
     <button class="bbtn" id="spdBtn">⏩ Tốc độ: x1</button>
+    <button class="bbtn" id="liteBtn">📱 Nhẹ: Tự động</button>
     <button class="bbtn" id="autoEquipBtn">🪖 Tự mặc đồ cho cả đội</button>
   <button class="bbtn" id="muteBtn">🔊 Nhạc: Bật</button>
   <button class="bbtn" id="resetBtn">🗑️ Chơi lại từ đầu</button>
@@ -15201,7 +15204,7 @@ function defState(){ return { gold:0.06, gv:32, stage:1, maxStage:1, heroes:{}, 
   items:{ book:0, talisman:0, rage:0, revive:0, stone:1, goldbag:0, food:0, elixir:0, wine:0, drum:0, trap:0, pearl:0, shield:0, wrath:0, bigelixir:0 },
   pity:{}, buffs:{ talisman:false, rageFor:-1, revive:false, atkPct:0, spdPct:0, trap:false, shieldPct:0, teamRage:0 },
   trees:{}, master:[0, 0, 0, 0, 0], stones:{ hero:0, master:0 },
-  auto:true, muted:false, last:Date.now(), freeAt:0, started:false, curGen:-1, mapClear:{}, bonds:{}, childDefs:{}, speed:1 }; }
+  auto:true, muted:false, last:Date.now(), freeAt:0, started:false, curGen:-1, mapClear:{}, bonds:{}, childDefs:{}, speed:1, lite:null }; }
 function save(){ S.last = Date.now(); try{ localStorage.setItem("tqidle4_v1", JSON.stringify(S)); }catch(e){} }
 function load(){ try{ const r = localStorage.getItem("tqidle4_v1"); if(r){ const p = JSON.parse(r); S = Object.assign(defState(), p); S.items = Object.assign(defState().items, p.items || {}); S.buffs = Object.assign(defState().buffs, p.buffs || {}); S.stones = Object.assign(defState().stones, p.stones || {}); if(!Array.isArray(S.master) || S.master.length !== 5) S.master = [0, 0, 0, 0, 0]; if(!S.trees) S.trees = {};
       /* v32: save cũ (chưa có cờ gv) giữ vàng theo đơn vị cũ → chia 1000 đúng MỘT lần, rồi gắn cờ để lần nạp sau không chia nữa */
@@ -15729,6 +15732,9 @@ const ANIMS = { hero:{idle:"idle_0",move:"move_0",atk:"attack_0",atk2:"attack2_0
    giới hạn chữ bay + hiệu ứng đồng thời, bỏ blend-mode đắt đỏ (xem CSS template). Desktop giữ nguyên 100%. */
 const IS_MOBILE = (() => { try { return (window.matchMedia && matchMedia("(pointer: coarse)").matches) || Math.min(window.innerWidth, window.innerHeight) < 520; } catch(e){ return false; } })();
 const RSCALE = IS_MOBILE ? 0.8 : 1;
+/* v35: chế độ NHẸ cho điện thoại — S.lite: null = tự động theo máy, true/false = ép buộc */
+function LITE(){ return (S && S.lite != null) ? !!S.lite : IS_MOBILE; }
+function liteScale(){ return LITE() ? 0.62 : RSCALE; }
 let FW = 0, FH = 0; /* kích thước logic của sân, cache lại để khỏi đọc clientWidth/clientHeight mỗi khung hình (gây reflow) */
 /* v33: nạp Spine THEO NHU CẦU. Trước đây initSpine giải mã TUẦN TỰ toàn bộ ~155 bộ xương + texture rồi mới
    cho vào game — nút thắt lớn nhất lúc mở game trên điện thoại. Nay chỉ nạp SONG SONG nhóm ưu tiên của màn hình
@@ -15840,7 +15846,7 @@ async function initSpine(){
   SPINE_OK = true;
   spineBackgroundLoad();
 }
-function fitCanvas(){ const c = $("gl"); if(c && field){ FW = field.clientWidth; FH = field.clientHeight; c.width = Math.max(1, Math.round(FW * RSCALE)); c.height = Math.max(1, Math.round(FH * RSCALE)); } }
+function fitCanvas(){ const c = $("gl"); if(c && field){ FW = field.clientWidth; FH = field.clientHeight; const rs = liteScale(); c.width = Math.max(1, Math.round(FW * rs)); c.height = Math.max(1, Math.round(FH * rs)); } }
 window.addEventListener("resize", fitCanvas);
 function newSkeleton(name, targetH, flip){
   const c = CHARCACHE[name]; if(!c) return null;
@@ -16165,6 +16171,7 @@ function skillBase(u, t){ const k = SKILLSTAT[t] || "str"; return k === "int" ? 
 function spdNow(u){ const n = performance.now(); return (u.spd || 1) * (n < (u.buffSpdT || 0) ? (u.buffSpdMul || 1) : 1) * (n < (u.debuffSpdT || 0) ? (u.debuffSpdMul || 1) : 1); }
 function critNow(u){ return (u.crit || 0) + (performance.now() < (u.buffCritT || 0) ? (u.buffCritAdd || 0) : 0); }
 function spawnFx9(kind, x, w, h, bottom, dur, flicker){
+  if(LITE() && fxList.length > 30) return; /* v35: trần hiệu ứng đồng thời trên máy nhẹ */
   const el = document.createElement("img");
   el.src = FX9IMG[kind]; el.className = "fx";
   el.style.left = x + "px"; el.style.bottom = bottom + "px";
@@ -16387,9 +16394,11 @@ function shoot(from, target, amount, crit){
   const ps = projStyle(from);
   const dir = target.x >= from.x ? 1 : -1;
   const src = ps.img ? FX9IMG[ps.img] : FXIMG.trail;
-  el.innerHTML = "<img src='" + src + "' style='width:" + ps.w + "px;height:" + ps.h + "px;mix-blend-mode:screen;transform:translate(-46%, 50%) scaleX(" + dir + ")'" + (ps.img ? "" : " data-trail='1'") + ">";
-  if(!ps.img) el.firstChild.style.filter = "hue-rotate(" + ps.hue + "deg) saturate(1.5) drop-shadow(0 0 6px rgba(255,190,80,.85))";
-  else if(ps.fil) el.firstChild.style.filter = ps.fil;
+  el.innerHTML = "<img src='" + src + "' style='width:" + ps.w + "px;height:" + ps.h + "px;" + (LITE() ? "" : "mix-blend-mode:screen;") + "transform:translate(-46%, 50%) scaleX(" + dir + ")'" + (ps.img ? "" : " data-trail='1'") + ">";
+  if(!LITE()){
+    if(!ps.img) el.firstChild.style.filter = "hue-rotate(" + ps.hue + "deg) saturate(1.5) drop-shadow(0 0 6px rgba(255,190,80,.85))";
+    else if(ps.fil) el.firstChild.style.filter = ps.fil;
+  }
   el.style.left = from.x + "px"; el.style.bottom = (140 * hf() + 30) + "px";
   field.appendChild(el);
   // tia lửa ở nòng bắn
@@ -16685,7 +16694,7 @@ function updateBattle(dt){
     p.x += (p.spd || 640) * (p.dir || 1) * dt; p.el.style.left = p.x + "px";
     if(p.spin){ p.rot = (p.rot || 0) + dt * 560; const im = p.el.firstChild; if(im) im.style.transform = "translate(-46%, 50%) rotate(" + p.rot + "deg)"; }
     const pnow = performance.now();
-    if(pnow - (p.trailAt || 0) > (IS_MOBILE ? 100 : 42)){ p.trailAt = pnow; spawnFx(FXIMG.glow, p.x - 8 * (p.dir || 1), 30, 128 * hf(), { dur:0.3, s0:0.5, s1:0.9, maxO:0.55, hue:p.hue || 0 }); }
+    if(!LITE() && pnow - (p.trailAt || 0) > (IS_MOBILE ? 100 : 42)){ p.trailAt = pnow; spawnFx(FXIMG.glow, p.x - 8 * (p.dir || 1), 30, 128 * hf(), { dur:0.3, s0:0.5, s1:0.9, maxO:0.55, hue:p.hue || 0 }); }
     if((p.dir || 1) > 0 ? (p.x >= p.target.x - 8) : (p.x <= p.target.x + 8)){
       spawnFx9(p.fx9 || "impact", p.target.x, 95 * hf(), 95 * hf(), 34, 0.38);
       spawnFx(FXIMG.glow, p.target.x, 74, 96 * hf(), { dur:0.25, s0:0.6, s1:1.2, maxO:0.9, hue:p.hue || 0 });
@@ -16712,6 +16721,7 @@ field.addEventListener("pointerdown", () => {
 const fxList = [];
 const FX_CAP = IS_MOBILE ? 16 : 999; /* v33: trần hiệu ứng DOM đồng thời trên điện thoại (mỗi .fx là 1 lớp blend/composite riêng) */
 function spawnFx(img, cx, w, bottomPx, opts){
+  if(LITE() && fxList.length > 30) return; /* v35: trần hiệu ứng đồng thời trên máy nhẹ */
   if(fxList.length >= FX_CAP) return;
   opts = opts || {};
   const el = document.createElement("div");
@@ -16720,12 +16730,12 @@ function spawnFx(img, cx, w, bottomPx, opts){
   el.style.left = (cx - w / 2) + "px";
   el.style.width = w + "px"; el.style.height = w + "px";
   el.style.bottom = bottomPx + "px";
-  if(opts.hue) el.style.filter = "hue-rotate(" + opts.hue + "deg) saturate(2.2)";
+  if(opts.hue && !LITE()) el.style.filter = "hue-rotate(" + opts.hue + "deg) saturate(2.2)";
   field.appendChild(el);
   fxList.push({ el, t:0, dur:opts.dur || 0.35, s0:opts.s0 != null ? opts.s0 : 0.5, s1:opts.s1 != null ? opts.s1 : 1.1,
     rot:(opts.rot || 0), spin:(opts.spin || 0), rise:(opts.rise || 0), maxO:opts.maxO != null ? opts.maxO : 0.95 });
 }
-function spawnShade(dur, maxO){ fxList.push({ el:$("fieldShade"), shade:true, t:0, dur:dur, maxO:maxO }); }
+function spawnShade(dur, maxO){ if(LITE()) return; fxList.push({ el:$("fieldShade"), shade:true, t:0, dur:dur, maxO:maxO }); }
 function updateFx(dt){
   for(let i = fxList.length - 1; i >= 0; i--){
     const f = fxList[i]; f.t += dt;
@@ -16854,7 +16864,7 @@ function offlineReportHTML(rep, awayTxt){
 }
 
 /* ===== Render loop (rAF — chạy theo tần số màn hình, tới 120 FPS) ===== */
-let lastT = 0, fpsN = 0, fpsT = 0, lastWall = Date.now(), lastRawT = 0;
+let lastT = 0, fpsN = 0, fpsT = 0, lastWall = Date.now(), lastRawT = 0, visDt = 0, visFrame = 0;
 function frame(now){
   requestAnimationFrame(frame);
   if(document.hidden) return; /* v33: tab ẩn thì khỏi tính/vẽ (khe thời gian vẫn được sim offline xử lý khi quay lại, như cũ) */
@@ -16872,9 +16882,12 @@ function frame(now){
   fpsN++; fpsT += dt;
   if(fpsT >= 1){ $("fpsTag").textContent = Math.round(fpsN / fpsT) + " FPS"; fpsN = 0; fpsT = 0; }
   if(S && S.started) updateBattle(dt);
+  visDt += dt; visFrame++;
+  const drawNow = !LITE() || (visFrame % 2 === 0); /* v35: máy nhẹ chỉ VẼ 1/2 số khung (logic vẫn chạy đủ) — hoạt ảnh nhận dồn dt nên không bị chậm */
+  if(drawNow){
   for(const u of units) place(u);
-  updateFx(dt);
-  if(!GLR || !SPINE_OK) return;
+  updateFx(visDt);
+  if(GLR && SPINE_OK){
   const canvas = $("gl"), gl = GLCTX.gl;
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   gl.viewport(0, 0, canvas.width, canvas.height);
@@ -16884,7 +16897,7 @@ function frame(now){
   GLR.begin();
   for(const u of units){
     if(!u.spine) continue;
-    u.spine.state.update(dt); u.spine.state.apply(u.spine.skel);
+    u.spine.state.update(visDt); u.spine.state.apply(u.spine.skel);
     const s = u.spine.skel, rx = u.x + (u.vx || 0);
     s.x = u.spine.flip ? rx + u.spine.off.x * u.spine.k : rx - u.spine.off.x * u.spine.k;
     s.y = 38 - u.spine.off.y * u.spine.k;
@@ -16892,6 +16905,9 @@ function frame(now){
     GLR.drawSkeleton(s, false);
   }
   GLR.end();
+  }
+  visDt = 0;
+  }
   prewarmTick(now); /* v34: rút hàng đợi nạp trước ở cuối khung, sau khi việc của khung đã xong */
 }
 
@@ -17395,6 +17411,15 @@ $("whOpen").onclick = () => { $("warehouseModal").style.display = "flex"; render
 $("whClose").onclick = () => { $("warehouseModal").style.display = "none"; };
 $("warehouseModal").addEventListener("click", e => { if(e.target === $("warehouseModal")) $("warehouseModal").style.display = "none"; });
 $("spdBtn").textContent = "⏩ Tốc độ: x" + (S.speed || 1);
+function applyLite(){
+  const on = LITE();
+  document.body.classList.toggle("lite", on);
+  const lb = $("liteBtn");
+  if(lb) lb.textContent = "📱 Nhẹ: " + (S.lite == null ? "Tự động" + (on ? " (đang bật)" : "") : S.lite ? "Bật" : "Tắt");
+  fitCanvas();
+}
+$("liteBtn").onclick = () => { S.lite = S.lite == null ? true : S.lite ? false : null; applyLite(); save(); };
+applyLite();
 $("spdBtn").onclick = () => { const mx = masterBonuses().spd4 ? 4 : 3; S.speed = (S.speed || 1) >= mx ? 1 : (S.speed || 1) + 1; $("spdBtn").textContent = "⏩ Tốc độ: x" + S.speed; save(); };
 if(hadSave && S.last && S.started){
   const away = (Date.now() - S.last) / 1000;

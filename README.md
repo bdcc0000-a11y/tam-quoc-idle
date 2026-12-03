@@ -9,4 +9,4 @@ Game idle Tam Quốc chạy hoàn toàn trong 1 file HTML duy nhất (`index.htm
 - Nhạc nền theo map + âm thanh chiêu theo họ skill
 - Dữ liệu lưu tự động trong trình duyệt (localStorage), chơi tiếp trên cùng máy/trình duyệt
 
-Bản hiện tại: v34 (v33: tối ưu phone — tải lười + giảm độ phân giải vẽ; v34: nạp trước địch ải kế để qua ải mượt).
+Bản hiện tại: v35 (chế độ NHẸ cho điện thoại: vẽ cách khung, canvas nhỏ hơn, cắt hiệu ứng nặng GPU — tự bật trên phone, có nút 📱 Nhẹ để ép bật/tắt; v33: tải lười + giảm độ phân giải vẽ; v34: nạp trước địch ải kế).
