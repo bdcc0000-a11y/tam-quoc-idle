@@ -9,4 +9,4 @@ Game idle Tam Quốc chạy hoàn toàn trong 1 file HTML duy nhất (`index.htm
 - Nhạc nền theo map + âm thanh chiêu theo họ skill
 - Dữ liệu lưu tự động trong trình duyệt (localStorage), chơi tiếp trên cùng máy/trình duyệt
 
-Bản hiện tại: v52 (tướng trong trận trên phone nhỏ thêm một nấc: hệ số zoom sân hẹp ~0,69 → ~0,51, tướng cao ~78px → ~57px, toàn cảnh thoáng như PC; bản PC giữ nguyên 100%. Giữ giao diện gọn v51 + ghép đồ v50 + địch-duel & tự trang bị v49 + làn sâu v48 + nền ổn định v44).
+Bản hiện tại: v53 (hai việc: 1) PC cũng thu nhỏ battle + tướng ~50% như phone — hệ số zoom sân trần 0,58 cho mọi màn hình, sân PC 300→260px, tướng PC ~103px → ~51px; phone giữ nguyên v52. 2) Hết nền đen ở skill trên phone: 4 texture hiệu ứng vốn có nền đen đặc (slash, iceburst, trident, ring2) đã được khử nền đen thành trong suốt ngay từ khâu build (thư mục fx9key) — hiệu ứng hiện sạch trên mọi máy, không cần blend nên không tốn hiệu năng. Giữ giao diện gọn v51 + ghép đồ v50 + địch-duel v49 + làn sâu v48 + nền ổn định v44).
