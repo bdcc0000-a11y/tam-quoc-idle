@@ -205,6 +205,12 @@
     #stageName { font-size:14.5px; } #stageSub { font-size:11px; }
     .unit .hpwrap { width:46px; } .unit .ragewrap { width:46px; } .unit .uname { font-size:10px; } /* v47: thanh máu + tên nhỏ lại trên phone cho khớp tướng đã thu nhỏ, đỡ chồng nhau */
     #skillBanner { font-size:19px; top:44px; }
+    /* v51: GIAO DIỆN GỌN KIỂU PC trên phone — toàn bộ panel + thanh nút dưới thu nhỏ còn 62% (chữ, hình, nút, lưới đều nhỏ theo đúng tỉ lệ PC, bố cục bên trong có thêm không gian ngang ~1,6 lần nên đỡ chật), kho đồ xếp 9 cột cho ngắn lại, các hộp thoại (đổi tướng/cây kỹ năng...) thu còn 78% cho vừa màn hình. Sân battle KHÔNG đụng (đã căn riêng ở v46/v47) */
+    #panels { zoom:0.62; }
+    #bottomBar { zoom:0.62; }
+    .modal .mbox { zoom:0.78; }
+    #grid { grid-template-columns:repeat(9, 1fr); max-height:300px; }
+    #storageMain #grid { grid-template-columns:repeat(9, 1fr); }
   }
 </style>
 </head>

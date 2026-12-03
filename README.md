@@ -9,4 +9,4 @@ Game idle Tam Quốc chạy hoàn toàn trong 1 file HTML duy nhất (`index.htm
 - Nhạc nền theo map + âm thanh chiêu theo họ skill
 - Dữ liệu lưu tự động trong trình duyệt (localStorage), chơi tiếp trên cùng máy/trình duyệt
 
-Bản hiện tại: v50 (thêm GHÉP ĐỒ TRÙNG: nút mới cạnh nút tự trang bị trong kho — 2 món giống nhau (cùng loại, cùng cấp bậc, cùng mức +) trong kho tự gộp thành 1 món +1, giữ món chỉ số cao hơn làm gốc, ghép dây chuyền lên +2, +3...; không đụng đồ đang đeo và đồ trấn phái. Giữ địch-duel v49 + tự trang bị hợp tướng v49 + làn sâu v48 + toàn cảnh v47 + nền ổn định v44).
+Bản hiện tại: v51 (giao diện phone GỌN KIỂU PC: toàn bộ panel + thanh nút dưới thu nhỏ còn 62% bằng CSS zoom — chữ/hình/nút nhỏ theo đúng tỉ lệ, trang ngắn đi 41%, kho đồ xếp 9 cột, các hộp thoại thu còn 78% cho vừa màn; sân battle và bản PC giữ nguyên. Giữ ghép đồ v50 + địch-duel & tự trang bị hợp tướng v49 + làn sâu v48 + toàn cảnh v47 + nền ổn định v44).
