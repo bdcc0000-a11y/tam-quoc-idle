@@ -7,10 +7,8 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { font-family:"Segoe UI", Arial, sans-serif; background:#0d0b09; color:#eee3cb; }
-  html, body { height:100%; }
-  body { display:flex; flex-direction:column; height:100dvh; overflow:hidden; }
-  #panels { flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; width:100%; scrollbar-gutter:stable; }
-  #field { flex:0 0 auto; }
+  html { scrollbar-gutter:stable; }
+  body { overflow-x:hidden; }
   audio { display:none; }
   #field { position:relative; height:300px; overflow:hidden; background:linear-gradient(180deg,#79a8b8 0%,#a8c8bd 34%,#7d9c66 62%,#5d7a43 100%); border-bottom:4px solid #2c1e0e; touch-action:manipulation; }
   #mapBg { position:absolute; inset:0; background-size:cover; background-position:center 38%; z-index:0; }
@@ -27,7 +25,7 @@
   #stageBar { position:absolute; top:6px; left:50%; transform:translateX(-50%); z-index:20; background:rgba(20,12,4,.85); border:2px solid #c9a227; border-radius:10px; padding:4px 14px; text-align:center; max-width:92%; }
   #stageName { font-weight:800; font-size:16.5px; color:#ffd94d; white-space:nowrap; }
   #stageSub { font-size:12px; color:#d8c9a3; white-space:nowrap; }
-  .unit { position:absolute; left:0; bottom:34px; z-index:10; text-align:center; pointer-events:none; will-change:transform; }
+  .unit { position:absolute; left:0; bottom:34px; z-index:10; text-align:center; pointer-events:none; }
   .unit .hpwrap { width:62px; height:8px; background:rgba(0,0,0,.65); border:1px solid #000; border-radius:4px; margin:0 auto 2px; overflow:hidden; }
   .unit .hpfill { height:100%; transition:width .12s; }
   .unit.hero .hpfill { background:#57d95e; } .unit.enemy .hpfill { background:#e84b3a; }
@@ -35,7 +33,7 @@
   .unit .ragefill { height:100%; width:0%; background:linear-gradient(90deg,#f80,#ffd94d); }
   .unit .uname { font-size:11px; font-weight:700; color:#fff; text-shadow:0 1px 3px #000, 0 0 6px #000; white-space:nowrap; }
   .unit.dead { opacity:.45; }
-  .proj { position:absolute; left:0; z-index:15; font-size:17px; color:#ffe27a; text-shadow:0 0 6px #f80; pointer-events:none; will-change:transform; }
+  .proj { position:absolute; left:0; z-index:15; font-size:17px; color:#ffe27a; text-shadow:0 0 6px #f80; pointer-events:none; }
   .proj2 { position:absolute; z-index:15; pointer-events:none; }
   .proj2 img { width:72px; height:24px; mix-blend-mode:screen; transform:translate(-46%, 50%); filter:drop-shadow(0 0 6px rgba(255,190,80,.85)); }
   .floatTxt { position:absolute; font-weight:900; pointer-events:none; text-shadow:0 2px 3px #000; z-index:40; animation:floatUp .85s ease-out forwards; }
@@ -15864,7 +15862,7 @@ async function initSpine(){
   SPINE_OK = true;
   spineBackgroundLoad();
 }
-function fitCanvas(){ const c = $("gl"); if(c && field){ FW = field.clientWidth; FH = field.clientHeight; const rs = liteScale(); c.width = Math.max(1, Math.round(FW * rs)); c.height = Math.max(1, Math.round(FH * rs)); } }
+function fitCanvas(){ const c = $("gl"); if(c && field){ FW = field.clientWidth; FH = field.clientHeight; const rs = liteScale(); const w = Math.max(1, Math.round(FW * rs)), h = Math.max(1, Math.round(FH * rs)); if(c.width === w && c.height === h) return; /* v38: gán lại canvas.width (dù bằng giá trị cũ) cũng reset WebGL gây khựng — iOS Safari bắn sự kiện resize liên tục khi thanh địa chỉ co/giãn */ c.width = w; c.height = h; } }
 window.addEventListener("resize", fitCanvas);
 function newSkeleton(name, targetH, flip){
   const c = CHARCACHE[name]; if(!c) return null;
