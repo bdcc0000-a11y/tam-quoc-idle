@@ -240,7 +240,7 @@
     </div>
     <div class="kv"><span>ĐÁ KỸ NĂNG</span><b id="stoneLine">💠 0 · 🔷 0</b></div>
     <button class="bbtn" id="masterBtn" style="width:100%;margin-top:8px">🌟 CÂY THIÊN MỆNH — Cây kỹ năng tổng</button>
-    <button class="bbtn" id="bossBtn" style="width:100%;margin-top:8px" onclick="startBoss()">🔒 MAP BOSS — thắng Map 16 để mở (farm trấn phái 50%)</button>
+    <button class="bbtn" id="bossBtn" style="width:100%;margin-top:8px" onclick="startBoss()">🔒 MAP BOSS — thắng Map 16 để mở (farm trấn phái cho đội mình)</button>
     <div class="kv"><span>SỨC MẠNH ĐỘI</span><b id="stPower">0</b></div>
     <div class="kv"><span>ĐỒNG PHE</span><b id="stSyn">—</b></div>
     <div id="buffRow" style="font-size:12.5px;color:#9fe89f;margin-top:7px;min-height:16px"></div>
@@ -16613,12 +16613,10 @@ function winStage(){
     S.stones.hero += 3;
     let msgB = "👹 HẠ BOSS " + HEROES[S.bossHero].name + "! +" + fmtG(goldB) + " 🪙 · 💠 +3 đá tướng · exp như ải 300";
     if(Math.random() < Math.min(0.95, 0.5 * (mbW.sigx || 1))){
-      if(!sigOwned(S.bossHero)){ addItem({ t:6, sig:S.bossHero }); msgB += " · 🎁 TRẤN PHÁI: " + sigName(S.bossHero) + " của " + HEROES[S.bossHero].name + "!"; }
-      else {
-        const cands = HEROES.map((h, i) => i).filter(i => (HEROES[i].grade === "SSR" || HEROES[i].grade === "SR") && !sigOwned(i));
-        if(cands.length){ const g2 = cands[Math.floor(Math.random() * cands.length)]; addItem({ t:6, sig:g2 }); msgB += " · 🎁 TRẤN PHÁI: " + sigName(g2) + " của " + HEROES[g2].name + "!"; }
-        else { S.gold += 2; msgB += " · 🎁 (đã đủ trấn phái SSR/SR — đổi +2 🪙)"; }
-      }
+      /* v57: trấn phái rớt là của 1 tướng TRONG ĐỘI đang đi farm (theo đúng ý anh dặn), không phải của boss */
+      const teamCands = S.party.filter(p => p >= 0 && !sigOwned(p));
+      if(teamCands.length){ const g2 = teamCands[Math.floor(Math.random() * teamCands.length)]; addItem({ t:6, sig:g2 }); msgB += " · 🎁 TRẤN PHÁI: " + sigName(g2) + " của " + HEROES[g2].name + " (tướng trong đội)!"; }
+      else { S.gold += 2; msgB += " · 🎁 (cả đội đã có trấn phái — đổi +2 🪙)"; }
     }
     if(Math.random() < 0.5){ S.stones.master += 1; msgB += " · 🔷 +1 đá Thiên Mệnh"; }
     floatTxt(msgB, "#ffd94d", fw() * 0.16, 19);
@@ -17267,7 +17265,7 @@ function renderSigSlot(i){
       renderAll(); save();
     };
   } else {
-    sg.innerHTML = "<div class='sigbox empty'>⭐ Ô TRẤN PHÁI: trống — món <b>" + sigName(i) + "</b> chỉ dành riêng cho " + HEROES[i].name + ". Trấn phái RẤT HIẾM: chỉ boss cuối map mới có 12% rơi ra (thủ lĩnh ải 5: 3%)</div>";
+    sg.innerHTML = "<div class='sigbox empty'>⭐ Ô TRẤN PHÁI: trống — món <b>" + sigName(i) + "</b> chỉ dành riêng cho " + HEROES[i].name + ". Trấn phái RẤT HIẾM: boss cuối map 12% rơi ra (thủ lĩnh ải 5: 3%) · riêng MAP BOSS (mở sau Map 16): 50% rơi trấn phái của tướng trong đội</div>";
   }
 }
 function renderDetail(){
@@ -17497,10 +17495,10 @@ function renderWhGrid(){
 function renderAll(){ renderBossBtn(); renderPartyInfo(); renderRoster(); renderDetail(); renderStorage(); renderWare(); renderBuffs(); renderHeroGrid(); renderWhGrid(); }
 function renderBossBtn(){
   const b = $("bossBtn"); if(!b) return;
-  if(typeof bossRun !== "undefined" && bossRun){ b.textContent = "👹 ĐANG ĐẤU BOSS: " + HEROES[S.bossHero].name + " — thắng rớt trấn phái 50%!"; b.disabled = true; return; }
-  if(!bossUnlocked()){ b.textContent = "🔒 MAP BOSS — thắng Map 16 để mở (farm trấn phái 50%)"; b.disabled = true; return; }
+  if(typeof bossRun !== "undefined" && bossRun){ b.textContent = "👹 ĐANG ĐẤU BOSS: " + HEROES[S.bossHero].name + " — thắng rớt trấn phái của đội 50%!"; b.disabled = true; return; }
+  if(!bossUnlocked()){ b.textContent = "🔒 MAP BOSS — thắng Map 16 để mở (farm trấn phái cho đội mình)"; b.disabled = true; return; }
   if(S.bossHero == null || S.bossHero < 0) rollBoss();
-  b.textContent = "👹 MAP BOSS: " + HEROES[S.bossHero].name + " — thách đấu! (trấn phái 50% · cần đội Lv100)";
+  b.textContent = "👹 MAP BOSS: " + HEROES[S.bossHero].name + " — thách đấu! (rớt trấn phái của đội 50% · cần đội Lv100)";
   b.disabled = false;
 }
 
