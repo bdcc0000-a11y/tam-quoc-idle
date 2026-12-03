@@ -16112,10 +16112,11 @@ function makeUnitEl(u, spineName, name, targetH){
     "<div class='ragewrap'><div class='ragefill'></div></div>" +
     "<div class='uname'>" + name + "</div>";
   field.appendChild(el); u.el = el;
+  if(u.lane) el.style.zIndex = String(10 + Math.round(u.lane / 3)); /* v48: đơn vị ở làn trước (gần người xem) nổi trên đơn vị làn sau */
   u.hpEl = el.querySelector(".hpfill"); u.rageEl = el.querySelector(".ragefill");
   u.spine = SPINE_OK ? newSkeleton(spineName, targetH, u.kind === "enemy") : null;
-  if(u.spine){ el.style.bottom = (22 + targetH) + "px"; setAnim(u, u.kind === "enemy" ? "move" : "idle"); }
-  else { el.style.bottom = "34px"; const im = document.createElement("img"); im.src = IMG[spineName]; im.style.maxHeight = targetH + "px"; el.insertBefore(im, el.lastChild);
+  if(u.spine){ el.style.bottom = (22 + targetH - (u.lane || 0)) + "px"; setAnim(u, u.kind === "enemy" ? "move" : "idle"); }
+  else { el.style.bottom = (34 - (u.lane || 0)) + "px"; const im = document.createElement("img"); im.src = IMG[spineName]; im.style.maxHeight = targetH + "px"; el.insertBefore(im, el.lastChild);
     if(GLCTX && !CHARCACHE[spineName]) loadChar(spineName); /* chưa nạp kịp: hiện chân dung tĩnh, kích nạp nền để lần ra sân sau có Spine */ }
 }
 function place(u){ if(!u.el) return; const v = Math.round(u.x + (u.vx || 0) - 31); if(u._lx !== v){ u._lx = v; u.el.style.transform = "translateX(" + v + "px)"; } }
@@ -16137,7 +16138,7 @@ function startStage(){
   S.party.forEach((hi, pos) => {
     if(hi < 0) return;
     const s = heroStats(hi), syn = synMult().m;
-    const u = { kind:"hero", animSet:"hero", idx:hi, pos:pos, x:heroX(pos),
+    const u = { kind:"hero", animSet:"hero", idx:hi, pos:pos, lane:[-16, -4, 12][pos], x:heroX(pos),
       hp:s.hp * syn, max:s.hp * syn, atk:s.atk * syn * (B.atkMul || 1), int:(s.int != null ? s.int : s.atk) * syn, crit:s.crit, cdmg:s.cdmg, spd:s.spd * (B.spdMul || 1), rageRate:s.rage,
       skillMul:1 + (s.skillPct || 0) / 100, regenPct:s.regenPct || 0,
       subCounters: subSkills(hi).filter(x => x.kind === "counter" && heroLvl(hi) >= x.unlock).map(x => ({ def:x, count:0 })),
@@ -16178,7 +16179,9 @@ function startStage(){
 function spawnNext(){
   const s = spawnQueue.shift(); if(!s) return;
   const HF = hf();
-  const u = { kind:"enemy", animSet:s.animSet, idx:s.idx, isGeneral:!!s.isGeneral, boss:!!s.boss,
+  /* v48: làn sâu của địch — tướng/boss đứng làn +8 (gần khớp làn +12 của tướng Tiền để ra dáng đối mặt duel); lính thường xoay vòng 6 làn khác nhau để hàng ngũ có chiều sâu, không dồn một vạch */
+  const laneE = (s.boss || s.isGeneral) ? 8 : [-12, 16, -4, 20, -18, 4][(B.laneN = (B.laneN || 0) + 1) % 6];
+  const u = { kind:"enemy", animSet:s.animSet, idx:s.idx, isGeneral:!!s.isGeneral, boss:!!s.boss, lane:laneE,
     x:fw() + 46, hp:s.hp * (B.trap ? 0.75 : 1), max:s.hp * (B.trap ? 0.75 : 1), atk:s.atk, int:(s.int != null ? s.int : s.atk), crit:s.crit, cdmg:s.cdmg, spd:s.spd || 1, rageRate:s.rageRate || 0,
     cd:1, rage:0, alive:true, lockUntil:0, speed:(100 + Math.random() * 22) * Math.max(0.8, HF),
     dodge:s.isGeneral ? 0.13 : s.boss ? 0.08 : 0.10, vx:0, man:null,
@@ -16729,7 +16732,7 @@ function updateBattle(dt){
       const target = fh;
       if(target && now >= u.lockUntil && !stunned){
         const ahead = units.filter(e => e.kind === "enemy" && e.alive && e !== u && e.x < u.x).length;
-        const gap = u.x - target.x, stopGap = 64 + ahead * 52;
+        const gap = u.x - target.x, stopGap = 64 + ahead * 58;
         if(gap > stopGap){ u.x -= u.speed * (now < (u.debuffSpdT || 0) ? (u.debuffSpdMul || 1) : 1) * dt; setAnim(u, "move"); }
         else {
           setAnim(u, "idle");
@@ -16763,8 +16766,8 @@ function updateBattle(dt){
           // CẬN CHIẾN: hai bên dàn quân quanh TUYẾN GIỮA SÂN — tướng giữ tuyến, thắng thế thì tuyến
           // đẩy sang phải, thua thế thì bị ép lùi sang trái (dằng co quanh trung tâm)
           if(e){
-            const reach = u.pos === 2 ? 70 : 102;
-            const standX = B.lineX - (2 - u.pos) * 36;
+            const reach = u.pos === 2 ? 70 : 140;
+            const standX = B.lineX - (2 - u.pos) * 58; /* v48: hai tướng cận chiến đứng cách nhau 58px (trước 36px — thân tướng rộng ~55px nên cũ bị chồng lên nhau) */
             const gap = e.x - u.x;
             if(gap <= reach){
               setAnim(u, "idle");
@@ -16994,12 +16997,12 @@ function frame(now){
   GLR.camera.viewportWidth = LW; GLR.camera.viewportHeight = LH;
   GLR.camera.position.set(LW / 2, LH / 2, 0); GLR.camera.update();
   GLR.begin();
-  for(const u of units){
+  for(const u of [...units].sort((p, q) => (p.lane || 0) - (q.lane || 0))){ /* v48: vẽ làn sau trước, làn trước sau — đơn vị phía trước che một phần phía sau như sân khấu thật */
     if(!u.spine) continue;
     u.spine.state.update(visDt); u.spine.state.apply(u.spine.skel);
     const s = u.spine.skel, rx = u.x + (u.vx || 0);
     s.x = u.spine.flip ? rx + u.spine.off.x * u.spine.k : rx - u.spine.off.x * u.spine.k;
-    s.y = 38 - u.spine.off.y * u.spine.k;
+    s.y = 38 - u.spine.off.y * u.spine.k - (u.lane || 0); /* v48: làn trước thì chân thấp hơn trên màn hình (gần người xem hơn) */
     s.updateWorldTransform();
     GLR.drawSkeleton(s, false);
   }
