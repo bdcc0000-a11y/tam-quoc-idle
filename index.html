@@ -50,7 +50,7 @@
   #colParty { width:316px; flex:none; }
   #goldRow { display:flex; align-items:center; gap:8px; margin-bottom:9px; flex-wrap:wrap; }
   #goldPill { background:#0f0b06; border:2px solid #c9a227; border-radius:16px; padding:3px 14px; font-weight:800; color:#ffd94d; font-size:17px; }
-  #stageNav { display:flex; gap:6px; align-items:center; margin-bottom:9px; }
+  #stageNav { display:flex; gap:6px; align-items:center; margin-left:auto; }
   .navBtn { background:#2b1c0d; border:2px solid #8a6224; color:#ffe9a8; border-radius:9px; padding:7px 12px; font-weight:800; cursor:pointer; font-size:15px; }
   .navBtn:disabled { opacity:.4; }
   #stageLabel { flex:1; text-align:center; font-weight:800; color:#ffd94d; font-size:16px; }
@@ -188,9 +188,9 @@
   .bootSpin { width:44px; height:44px; border-radius:50%; border:5px solid #57431d; border-top-color:#ffd94d; animation:bootSp .8s linear infinite; }
   @keyframes bootSp { to { transform:rotate(360deg); } }
   @media (max-width:900px){
-    #field { height:168px; } /* v40: thu nhỏ SÂN trên phone còn ~1/5 chiều cao màn hình — tướng co theo tỉ lệ sân qua hf(), hình vẫn nét vì độ phân giải vẽ giữ nguyên tỉ lệ cũ */
-    #field::before { height:40px; background-size:auto 40px; }
-    #field::after { height:36px; }
+    #field { height:330px; } /* v46: anh yêu cầu mở sân battle RỘNG như khung đỏ anh vẽ (bản v40 thu nhỏ 168px là để chữa lag; nay máy đã mượt nhờ v44 nên mở lại, tướng phóng theo hf()) */
+    #field::before { height:54px; background-size:auto 54px; }
+    #field::after { height:54px; }
     #skillBanner { font-size:19px; top:38px; }
     #panels { flex-direction:column; }
     #colParty, #colWare { width:100%; }
@@ -214,19 +214,18 @@
   <div id="fieldShade"></div>
   <canvas id="gl"></canvas>
   <div id="skillBanner"></div>
-  <div id="stageBar"><div id="stageName">Ải 1</div><div id="stageSub">Đang chuẩn bị...</div></div>
   <div id="fpsTag">-- FPS</div>
 </div>
 
 <div id="panels">
   <div class="panel" id="colParty">
     <div id="goldRow"><div id="goldPill">🪙 <span id="stGold">0</span></div>
-      <div style="font-size:12.5px;color:#c9b183">Game có <b style="color:#ffd94d">30 map × 10 ải</b> — mỗi map có tướng riêng, thắng ải là <b style="color:#ffd94d">hên xui thu phục</b> tướng địch</div></div>
-    <div id="stageNav">
-      <button class="navBtn" id="prevStage">◀</button>
-      <div id="stageLabel">Ải 1</div>
-      <button class="navBtn" id="nextStage">▶</button>
-    </div>
+      <div id="stageNav">
+        <button class="navBtn" id="prevStage">◀</button>
+        <div id="stageLabel">Ải 1</div>
+        <button class="navBtn" id="nextStage">▶</button>
+      </div></div>
+    <div style="font-size:12.5px;color:#c9b183;margin-bottom:9px">Game có <b style="color:#ffd94d">30 map × 10 ải</b> — mỗi map có tướng riêng, thắng ải là <b style="color:#ffd94d">hên xui thu phục</b> tướng địch</div>
     <div id="slotsRow">
       <div class="slot" data-pos="0"><div class="pos">HẬU (BACK)</div><div class="box"></div><div class="lv"></div></div>
       <div class="slot" data-pos="1"><div class="pos">TRUNG (MID)</div><div class="box"></div><div class="lv"></div></div>
@@ -16167,11 +16166,7 @@ function startStage(){
     hp:growC(230, 1.10, st, 1.030), atk:growC(6, 1.09, st, 1.004), crit:5, cdmg:150, spd:0.9, rageRate:0 });
   setBgm(stageBgmKey());
   if(local === 5 || local === 10 || comp.boss) playSfx("bossin", .5);
-  const poolOwned = poolObtainable(mi).filter(x => heroRec(x)).length;
-  $("stageName").textContent = "🗺️ Map " + (mi + 1) + ": " + MAPS[mi].name + (comp.boss ? " — BOSS " + comp.boss.name : mini ? " — ⚔️ Thủ lĩnh trấn giữ" : "");
-  $("stageSub").textContent = "Tướng địch (hên xui): " + eg.name + " [" + eg.grade + "] — tỉ lệ thu phục " +
-    (GRADE_RATE[eg.grade] + (S.pity[gi] || 0) + (B.talisman ? 15 : 0)) + "%" + (heroRec(gi) ? " (đã có)" : "") +
-    " · Tướng map này: " + poolOwned + "/" + poolObtainable(mi).length;
+  /* v46: bỏ hai dòng chữ trên sân (tên map + dòng thu phục) theo yêu cầu của anh — chỉ còn nhãn Map/Ải cạnh gold */
   $("stageLabel").textContent = "Map " + (mi + 1) + "/30 · Ải " + local + "/10";
   bState = "fight"; spawnTimer = 0.2;
   renderBuffs(); renderPartyInfo();
