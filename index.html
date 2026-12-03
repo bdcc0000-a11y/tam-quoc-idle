@@ -22,6 +22,9 @@
   #skillBanner { position:absolute; top:50px; left:50%; transform:translateX(-50%) scale(.8); z-index:30; font-size:24px; font-weight:900; color:#ffd94d; text-shadow:0 0 14px #f80, 0 3px 4px #000; opacity:0; transition:all .18s; pointer-events:none; white-space:nowrap; }
   #skillBanner.show { opacity:1; transform:translateX(-50%) scale(1); }
   #fpsTag { position:absolute; top:6px; right:8px; z-index:25; background:rgba(0,0,0,.55); color:#9fe89f; font-size:11.5px; font-weight:700; border-radius:6px; padding:2px 8px; }
+  #diagTag { position:absolute; top:30px; right:8px; z-index:25; background:rgba(0,0,0,.72); color:#ffd94d; font-size:11px; font-weight:700; border-radius:6px; padding:3px 8px; max-width:94%; text-align:right; }
+  #diagPanel { max-width:1240px; margin:0 auto 10px; padding:8px; background:#1d1509; border:2px solid #c9a227; border-radius:12px; }
+  #diagPanel .bbtn { margin:3px; }
   #stageBar { position:absolute; top:6px; left:50%; transform:translateX(-50%); z-index:20; background:rgba(20,12,4,.85); border:2px solid #c9a227; border-radius:10px; padding:4px 14px; text-align:center; max-width:92%; }
   #stageName { font-weight:800; font-size:16.5px; color:#ffd94d; white-space:nowrap; }
   #stageSub { font-size:12px; color:#d8c9a3; white-space:nowrap; }
@@ -216,6 +219,7 @@
   <div id="skillBanner"></div>
   <div id="stageBar"><div id="stageName">Ải 1</div><div id="stageSub">Đang chuẩn bị...</div></div>
   <div id="fpsTag">-- FPS</div>
+  <div id="diagTag">ĐO: đang khởi động…</div>
 </div>
 
 <div id="panels">
@@ -257,6 +261,16 @@
     <div id="wareDetail"></div>
     <div style="font-size:12px;color:#bfa87c;line-height:1.55;margin-top:4px">Vật phẩm nhặt khi vượt ải hoặc mua ở Cửa Hàng. Bùa Thu Phục tăng +15% tỉ lệ bắt tướng ở ải tiếp theo.</div>
   </div>
+</div>
+
+<div id="diagPanel">
+  <div style="font-weight:800;color:#ffd94d;font-size:14px">🔬 BẢN ĐO TÌM LAG (v42) — bấm từng nút, mỗi nút chờ ~5 giây xem số FPS trên sân thay đổi sao, rồi chụp màn hình gửi lại</div>
+  <div id="diagDev" style="font-size:12px;color:#c9b183;margin:4px 0">đang đọc thông tin máy…</div>
+  <button class="bbtn" onclick="diagFx(this)">1️⃣ Tắt hiệu ứng + chữ bay</button>
+  <button class="bbtn" onclick="diagPanels(this)">2️⃣ Ẩn toàn bộ panel dưới sân</button>
+  <button class="bbtn" onclick="diagBg(this)">3️⃣ Ẩn ảnh nền map</button>
+  <button class="bbtn" onclick="diagSpd(this)">4️⃣ Ép tốc độ x1</button>
+  <button class="bbtn" onclick="diagAlpha(this)">5️⃣ Canvas đặc (tải lại trang)</button>
 </div>
 
 <div id="bottomBar">
@@ -15901,6 +15915,7 @@ function prewarmTick(now){
 }
 async function initSpine(){
   const canvas = $("gl");
+  if(localStorage.getItem("tqdiag_alpha") === "1"){ try { const oGC = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function(type, attrs){ if(type && String(type).indexOf("webgl") === 0) attrs = Object.assign({}, attrs || {}, { alpha:false, antialias:false }); return oGC.call(this, type, attrs); }; } catch(e){} }
   GLCTX = new spine.ManagedWebGLRenderingContext(canvas);
   GLR = new spine.SceneRenderer(canvas, GLCTX);
   fitCanvas();
@@ -16056,7 +16071,7 @@ function stageBgmKey(){ return "stage" + (mapIdxOf(S.stage) % 10 + 1); }
 let SIM = false;
 let floatActive = 0;
 const FLOAT_CAP = IS_MOBILE ? 10 : 999; /* v33: trên điện thoại, giới hạn chữ bay đồng thời (mỗi chữ là 1 DOM node + animation) — thông báo lớn (size >= 19) luôn được hiện */
-function floatTxt(txt, color, x, size){
+function floatTxt(txt, color, x, size){ if(window.__noFx) return;
   if(SIM) return;
   if(floatActive >= FLOAT_CAP && (size || 19) < 19) return;
   floatActive++;
@@ -16233,7 +16248,7 @@ function intNow(u){ const n = performance.now(); const base = u.int != null ? u.
 function skillBase(u, t){ const k = SKILLSTAT[t] || "str"; return k === "int" ? intNow(u) : k === "vit" ? u.max : atkNow(u); }
 function spdNow(u){ const n = performance.now(); return (u.spd || 1) * (n < (u.buffSpdT || 0) ? (u.buffSpdMul || 1) : 1) * (n < (u.debuffSpdT || 0) ? (u.debuffSpdMul || 1) : 1); }
 function critNow(u){ return (u.crit || 0) + (performance.now() < (u.buffCritT || 0) ? (u.buffCritAdd || 0) : 0); }
-function spawnFx9(kind, x, w, h, bottom, dur, flicker){
+function spawnFx9(kind, x, w, h, bottom, dur, flicker){ if(window.__noFx) return;
   if(LITE() && fxList.length > 30) return; /* v35: trần hiệu ứng đồng thời trên máy nhẹ */
   const el = document.createElement("img");
   el.src = FX9IMG[kind]; el.className = "fx";
@@ -16783,7 +16798,7 @@ field.addEventListener("pointerdown", () => {
 /* ===== Skill / hit FX (DOM overlays, cập nhật trong rAF) ===== */
 const fxList = [];
 const FX_CAP = IS_MOBILE ? 16 : 999; /* v33: trần hiệu ứng DOM đồng thời trên điện thoại (mỗi .fx là 1 lớp blend/composite riêng) */
-function spawnFx(img, cx, w, bottomPx, opts){
+function spawnFx(img, cx, w, bottomPx, opts){ if(window.__noFx) return;
   if(LITE() && fxList.length > 30) return; /* v35: trần hiệu ứng đồng thời trên máy nhẹ */
   if(fxList.length >= FX_CAP) return;
   opts = opts || {};
@@ -16928,8 +16943,17 @@ function offlineReportHTML(rep, awayTxt){
 
 /* ===== Render loop (rAF — chạy theo tần số màn hình, tới 120 FPS) ===== */
 let lastT = 0, fpsN = 0, fpsT = 0, lastWall = Date.now(), lastRawT = 0, visDt = 0, visFrame = 0;
+/* ===== v42: BẢN ĐO — đồng hồ bấm giờ từng khâu của 1 khung hình + FPS thật, để tìm thủ phạm lag bằng số liệu trên máy thật ===== */
+const DIAG = { on:true, t:{ logic:0, dom:0, gl:0 }, ln:0, dn:0, frames:0, stamp:0, fps:0, _t0:0 };
+function diagRender(){
+  const el = $("diagTag"); if(!el) return;
+  const a = DIAG.t, dn = Math.max(1, DIAG.dn), ln = Math.max(1, DIAG.ln);
+  el.textContent = "ĐO: " + DIAG.fps + " FPS thật · tính toán " + (a.logic / ln).toFixed(1) + "ms · chữ/hiệu ứng " + (a.dom / dn).toFixed(1) + "ms · vẽ tướng " + (a.gl / dn).toFixed(1) + "ms / khung";
+  DIAG.t = { logic:0, dom:0, gl:0 }; DIAG.ln = 0; DIAG.dn = 0;
+}
 function frame(now){
   requestAnimationFrame(frame);
+  if(DIAG.on){ DIAG.frames++; const _pt = performance.now(); if(!DIAG.stamp) DIAG.stamp = _pt; if(_pt - DIAG.stamp >= 1000){ DIAG.fps = Math.round(DIAG.frames * 1000 / (_pt - DIAG.stamp)); DIAG.frames = 0; DIAG.stamp = _pt; } }
   if(document.hidden) return; /* v33: tab ẩn thì khỏi tính/vẽ (khe thời gian vẫn được sim offline xử lý khi quay lại, như cũ) */
   if(lastRawT) prewarmLastFrameMs = now - lastRawT; lastRawT = now; /* v34: độ dài khung hình thô cho bộ điều tiết nạp trước */
   const wallNow = Date.now(), gapMs = wallNow - lastWall; lastWall = wallNow;
@@ -16942,14 +16966,17 @@ function frame(now){
     startStage(); renderAll(); save();
   }
   const dt = (lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016) * (S && S.speed ? S.speed : 1); lastT = now;
-  fpsN++; fpsT += dt;
+  fpsN++; fpsT += (prewarmLastFrameMs || 16.7) / 1000; /* v42: đồng hồ FPS phải đếm thời gian THẬT — trước đây cộng dt đã nhân tốc độ chơi (x3/x4) nên số FPS hiển thị bị thấp hơn thực tế đúng bằng hệ số tốc độ */
   if(fpsT >= 1){ $("fpsTag").textContent = Math.round(fpsN / fpsT) + " FPS"; fpsN = 0; fpsT = 0; }
+  if(DIAG.on) DIAG._t0 = performance.now();
   if(S && S.started) updateBattle(dt);
+  if(DIAG.on){ DIAG.t.logic += performance.now() - DIAG._t0; DIAG.ln++; DIAG._t0 = performance.now(); }
   visDt += dt; visFrame++;
   const drawNow = !LITE() || (visFrame % 2 === 0); /* v35: máy nhẹ chỉ VẼ 1/2 số khung (logic vẫn chạy đủ) — hoạt ảnh nhận dồn dt nên không bị chậm */
   if(drawNow){
   for(const u of units) place(u);
   updateFx(visDt);
+  if(DIAG.on){ DIAG.t.dom += performance.now() - DIAG._t0; DIAG._t0 = performance.now(); }
   if(GLR && SPINE_OK){
   const canvas = $("gl"), gl = GLCTX.gl;
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -16969,6 +16996,7 @@ function frame(now){
   }
   GLR.end();
   }
+  if(DIAG.on){ DIAG.t.gl += performance.now() - DIAG._t0; DIAG.dn++; if(DIAG.dn >= 30) diagRender(); }
   visDt = 0;
   }
   prewarmTick(now); /* v34: rút hàng đợi nạp trước ở cuối khung, sau khi việc của khung đã xong */
@@ -17546,6 +17574,15 @@ initSpine().catch(() => { SPINE_OK = false; }).then(() => {
 setInterval(() => { $("stGold").textContent = fmtG(S.gold); const sl = $("stoneLine"); if(sl && S.stones) sl.textContent = "💠 " + (S.stones.hero || 0) + " · 🔷 " + (S.stones.master || 0); }, 800);
 setInterval(save, 5000);
 window.addEventListener("beforeunload", save);
+
+/* ===== v42: các nút bật/tắt của BẢN ĐO ===== */
+window.__noFx = false;
+function diagFx(btn){ window.__noFx = !window.__noFx; btn.textContent = window.__noFx ? "1️⃣ Hiệu ứng+chữ bay: ĐANG TẮT" : "1️⃣ Tắt hiệu ứng + chữ bay"; if(window.__noFx){ document.querySelectorAll(".fx,.floatTxt").forEach(e => e.remove()); if(typeof fxList !== "undefined") fxList.length = 0; } }
+function diagPanels(btn){ const p = $("panels"), bb = $("bottomBar"); const hide = p.style.display !== "none"; p.style.display = hide ? "none" : ""; bb.style.display = hide ? "none" : ""; btn.textContent = hide ? "2️⃣ Panel dưới sân: ĐANG ẨN" : "2️⃣ Ẩn toàn bộ panel dưới sân"; }
+function diagBg(btn){ const m = $("mapBg"); const hide = m.style.visibility !== "hidden"; m.style.visibility = hide ? "hidden" : ""; btn.textContent = hide ? "3️⃣ Ảnh nền map: ĐANG ẨN" : "3️⃣ Ẩn ảnh nền map"; }
+function diagSpd(btn){ if(S){ S.speed = 1; const sb = $("spdBtn"); if(sb) sb.textContent = "⏩ Tốc độ: x1"; } btn.textContent = "4️⃣ Đã ép tốc độ x1"; }
+function diagAlpha(btn){ const cur = localStorage.getItem("tqdiag_alpha") === "1"; localStorage.setItem("tqdiag_alpha", cur ? "0" : "1"); btn.textContent = "5️⃣ Canvas đặc: " + (cur ? "đã TẮT" : "đã BẬT") + " — đang tải lại trang…"; setTimeout(() => location.reload(), 350); }
+try { const dv = $("diagDev"); if(dv) dv.textContent = "Máy: " + navigator.userAgent.replace(/.*?(iPhone|iPad|Android|Windows|Macintosh)[^;)]*/,"$1") + " · màn hình " + screen.width + "×" + screen.height + " · DPR " + (window.devicePixelRatio || 1) + " · nhân CPU " + (navigator.hardwareConcurrency || "?") + " · RAM (trình duyệt khai) " + (navigator.deviceMemory || "?") + " GB · canvas đặc: " + (localStorage.getItem("tqdiag_alpha") === "1" ? "BẬT" : "tắt"); } catch(e){}
 
 </script>
 </body>
