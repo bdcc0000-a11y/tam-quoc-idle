@@ -15794,7 +15794,7 @@ function loadChar(name){
     const data = new spine.SkeletonJson(new spine.AtlasAttachmentLoader(atlas)).readSkeletonData(JSON.parse(a.j));
     const tmp = new spine.Skeleton(data); tmp.setToSetupPose(); tmp.updateWorldTransform();
     const off = new spine.Vector2(), size = new spine.Vector2(); tmp.getBounds(off, size, []);
-    CHARCACHE[name] = { data:data, h:size.y || 100, off:{ x:off.x, y:off.y }, anims:data.animations.map(x => x.name) };
+    CHARCACHE[name] = { data:data, h:size.y || 100, off:{ x:off.x, y:off.y }, anims:data.animations.map(x => x.name), tex:tex };
     return true;
   })().catch(() => false);
   return CHARLOAD[name];
@@ -15812,6 +15812,7 @@ function priorityChars(){
   return [...set].filter(n => SPINE_ASSETS[n]);
 }
 function spineBackgroundLoad(){
+  if(LITE()) return; /* v41: máy nhẹ không nạp nền toàn bộ — chỉ nạp theo nhu cầu + pre-warm ải, tránh ngốn RAM và giành CPU lúc đang chơi */
   const names = Object.keys(SPINE_ASSETS).filter(n => !CHARCACHE[n] && !CHARLOAD[n]);
   let i = 0;
   const step = () => {
@@ -15858,6 +15859,27 @@ function queuePrewarm(names){
 /* Gọi mỗi khi một ải bắt đầu: ải hiện tại trước (tướng địch của ải này xuất trận theo đợt trong vài giây
    đầu — xem spawnNext — nên phải ưu tiên nạp ngay), rồi tới ải kế tiếp. KHÔNG gọi lúc boot: initSpine
    giữ nguyên danh sách ưu tiên của v33, số bộ nạp lúc mở game không đổi. */
+/* ===== v41: DỌN BỘ NHỚ TEXTURE trên máy nhẹ =====
+   Trước v41, game nạp dần TOÀN BỘ 173 bộ tướng rồi giữ vĩnh viễn trong CHARCACHE (chưa kể bộ nạp nền
+   liên tục giải mã hình ngay trong lúc chơi). Trên iPhone ít RAM, đống texture đó khiến trình duyệt phải
+   tống khứ rồi nạp lại liên tục — lag dai dẳng không phụ thuộc độ phân giải hay kích thước sân.
+   Từ v41: máy nhẹ không nạp nền toàn bộ nữa; mỗi khi bắt đầu ải, GIẢI PHÓNG (dispose) mọi bộ không thuộc
+   đội hình / ải hiện tại / ải kế tiếp. Khi cần lại, loadChar nạp lại như thường. */
+function evictChars(){
+  if(!LITE()) return;
+  const keep = new Set();
+  if(S) for(const p of S.party) if(p >= 0 && HEROES[p]) keep.add(HEROES[p].img);
+  const st = S ? S.stage : 1;
+  for(const n of stageEnemyChars(st)) keep.add(n);
+  for(const n of stageEnemyChars(st + 1)) keep.add(n);
+  for(const n of Object.keys(CHARCACHE)){
+    if(keep.has(n)) continue;
+    const e = CHARCACHE[n];
+    try { if(e && e.tex && e.tex.dispose) e.tex.dispose(); } catch(err){}
+    delete CHARCACHE[n];
+    delete CHARLOAD[n];
+  }
+}
 function prewarmForStage(st){
   queuePrewarm(stageEnemyChars(st));
   if(st < 300) queuePrewarm(stageEnemyChars(st + 1));
@@ -16115,6 +16137,7 @@ function startStage(){
   bState = "fight"; spawnTimer = 0.2;
   renderBuffs(); renderPartyInfo();
   prewarmForStage(st); /* v34: xếp hàng nạp trước bộ tướng của ải này + ải kế, rút dần trong frame() */
+  evictChars(); /* v41: giải phóng texture các bộ không cần cho ải này/kế — giữ RAM điện thoại luôn nhẹ */
 }
 function spawnNext(){
   const s = spawnQueue.shift(); if(!s) return;

@@ -9,4 +9,4 @@ Game idle Tam Quốc chạy hoàn toàn trong 1 file HTML duy nhất (`index.htm
 - Nhạc nền theo map + âm thanh chiêu theo họ skill
 - Dữ liệu lưu tự động trong trình duyệt (localStorage), chơi tiếp trên cùng máy/trình duyệt
 
-Bản hiện tại: v40 (phone: sân đấu thu nhỏ còn 168px chiều cao — khoảng 1/5 màn hình — cho nhẹ máy mà hình vẫn nét, độ phân giải vẽ giữ nguyên như cũ; v39: bảng 🎖️ ĐỔI TƯỚNG cho phone; v38: gỡ khóa trang, chặn reset canvas khi resize, scrollbar-gutter cho PC; v35–v37: chế độ NHẸ, texture tướng nửa cỡ).
+Bản hiện tại: v41 (sửa gốc rễ lag trên iPhone: tắt nạp nền toàn bộ 173 bộ tướng trên máy nhẹ + tự giải phóng texture không còn dùng sau mỗi ải — bộ nhớ hình thường trực giảm từ 173 bộ xuống ~20 bộ; v40: sân phone thu nhỏ 168px; v39: bảng 🎖️ ĐỔI TƯỚNG cho phone; v38: gỡ khóa trang, chặn reset canvas; v35–v37: chế độ NHẸ, texture nửa cỡ).
