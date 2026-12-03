@@ -7,6 +7,11 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { font-family:"Segoe UI", Arial, sans-serif; background:#0d0b09; color:#eee3cb; }
+  html, body { height:100%; }
+  body { display:flex; flex-direction:column; height:100dvh; overflow:hidden; }
+  #panels { flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; width:100%; scrollbar-gutter:stable; }
+  #field { flex:0 0 auto; }
+  audio { display:none; }
   #field { position:relative; height:300px; overflow:hidden; background:linear-gradient(180deg,#79a8b8 0%,#a8c8bd 34%,#7d9c66 62%,#5d7a43 100%); border-bottom:4px solid #2c1e0e; touch-action:manipulation; }
   #mapBg { position:absolute; inset:0; background-size:cover; background-position:center 38%; z-index:0; }
   #fieldShade { position:absolute; inset:0; background:#05070f; opacity:0; z-index:30; pointer-events:none; }
@@ -22,7 +27,7 @@
   #stageBar { position:absolute; top:6px; left:50%; transform:translateX(-50%); z-index:20; background:rgba(20,12,4,.85); border:2px solid #c9a227; border-radius:10px; padding:4px 14px; text-align:center; max-width:92%; }
   #stageName { font-weight:800; font-size:16.5px; color:#ffd94d; white-space:nowrap; }
   #stageSub { font-size:12px; color:#d8c9a3; white-space:nowrap; }
-  .unit { position:absolute; bottom:34px; z-index:10; text-align:center; pointer-events:none; }
+  .unit { position:absolute; left:0; bottom:34px; z-index:10; text-align:center; pointer-events:none; will-change:transform; }
   .unit .hpwrap { width:62px; height:8px; background:rgba(0,0,0,.65); border:1px solid #000; border-radius:4px; margin:0 auto 2px; overflow:hidden; }
   .unit .hpfill { height:100%; transition:width .12s; }
   .unit.hero .hpfill { background:#57d95e; } .unit.enemy .hpfill { background:#e84b3a; }
@@ -30,12 +35,15 @@
   .unit .ragefill { height:100%; width:0%; background:linear-gradient(90deg,#f80,#ffd94d); }
   .unit .uname { font-size:11px; font-weight:700; color:#fff; text-shadow:0 1px 3px #000, 0 0 6px #000; white-space:nowrap; }
   .unit.dead { opacity:.45; }
-  .proj { position:absolute; z-index:15; font-size:17px; color:#ffe27a; text-shadow:0 0 6px #f80; pointer-events:none; }
+  .proj { position:absolute; left:0; z-index:15; font-size:17px; color:#ffe27a; text-shadow:0 0 6px #f80; pointer-events:none; will-change:transform; }
   .proj2 { position:absolute; z-index:15; pointer-events:none; }
   .proj2 img { width:72px; height:24px; mix-blend-mode:screen; transform:translate(-46%, 50%); filter:drop-shadow(0 0 6px rgba(255,190,80,.85)); }
   .floatTxt { position:absolute; font-weight:900; pointer-events:none; text-shadow:0 2px 3px #000; z-index:40; animation:floatUp .85s ease-out forwards; }
   body.lite .unit .uname, body.lite .floatTxt, body.lite .proj { text-shadow:none; }
   body.lite #skillBanner { text-shadow:0 2px 3px #000; }
+  body.lite .fx { mix-blend-mode:normal; }
+  body.lite .unit .hpfill, body.lite .unit .ragefill { transition:none; }
+  body.lite #field.shake { animation:none; }
   @keyframes floatUp { 0%{opacity:0; transform:translateY(6px) scale(.8);} 15%{opacity:1; transform:translateY(0) scale(1.12);} 100%{opacity:0; transform:translateY(-64px) scale(1);} }
   /* panels */
   #panels { display:flex; gap:8px; padding:8px; max-width:1240px; margin:0 auto; align-items:flex-start; }
@@ -15749,7 +15757,17 @@ function loadChar(name){
     const img = new Image();
     await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = a.p; });
     const atlas = new spine.TextureAtlas(a.a);
-    const tex = new spine.GLTexture(GLCTX, img);
+    let texSrc = img;
+    if(LITE()){ /* v37: máy nhẹ dùng texture nửa cỡ — tọa độ UV trong atlas là tỉ lệ nên hình không vỡ, GPU đỡ nửa bộ nhớ + băng thông */
+      try {
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(img.width / 2));
+        cv.height = Math.max(1, Math.round(img.height / 2));
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        texSrc = cv;
+      } catch(e){ texSrc = img; }
+    }
+    const tex = new spine.GLTexture(GLCTX, texSrc);
     for(const page of atlas.pages) page.setTexture(tex);
     const data = new spine.SkeletonJson(new spine.AtlasAttachmentLoader(atlas)).readSkeletonData(JSON.parse(a.j));
     const tmp = new spine.Skeleton(data); tmp.setToSetupPose(); tmp.updateWorldTransform();
@@ -15993,7 +16011,7 @@ function stageBgmKey(){ return "stage" + (mapIdxOf(S.stage) % 10 + 1); }
 
 let SIM = false;
 let floatActive = 0;
-const FLOAT_CAP = IS_MOBILE ? 14 : 999; /* v33: trên điện thoại, giới hạn chữ bay đồng thời (mỗi chữ là 1 DOM node + animation) — thông báo lớn (size >= 19) luôn được hiện */
+const FLOAT_CAP = IS_MOBILE ? 10 : 999; /* v33: trên điện thoại, giới hạn chữ bay đồng thời (mỗi chữ là 1 DOM node + animation) — thông báo lớn (size >= 19) luôn được hiện */
 function floatTxt(txt, color, x, size){
   if(SIM) return;
   if(floatActive >= FLOAT_CAP && (size || 19) < 19) return;
@@ -16016,7 +16034,7 @@ function makeUnitEl(u, spineName, name, targetH){
   else { el.style.bottom = "34px"; const im = document.createElement("img"); im.src = IMG[spineName]; im.style.maxHeight = targetH + "px"; el.insertBefore(im, el.lastChild);
     if(GLCTX && !CHARCACHE[spineName]) loadChar(spineName); /* chưa nạp kịp: hiện chân dung tĩnh, kích nạp nền để lần ra sân sau có Spine */ }
 }
-function place(u){ if(!u.el) return; const v = Math.round(u.x + (u.vx || 0) - 31); if(u._lx !== v){ u._lx = v; u.el.style.left = v + "px"; } }
+function place(u){ if(!u.el) return; const v = Math.round(u.x + (u.vx || 0) - 31); if(u._lx !== v){ u._lx = v; u.el.style.transform = "translateX(" + v + "px)"; } }
 function updHp(u){ const f = u.hpEl; if(!f) return; const w = Math.round(Math.max(0, u.hp / u.max * 100) * 2) / 2; if(u._hpW !== w){ u._hpW = w; f.style.width = w + "%"; } }
 function updRage(u){ const f = u.rageEl; if(!f) return; const w = Math.round((u.rage || 0) * 2) / 2; if(u._rgW !== w){ u._rgW = w; f.style.width = w + "%"; } }
 function frontHero(){ let best = null; for(const u of units) if(u.kind === "hero" && u.alive && (!best || u.x > best.x)) best = u; return best; }
@@ -16399,7 +16417,7 @@ function shoot(from, target, amount, crit){
     if(!ps.img) el.firstChild.style.filter = "hue-rotate(" + ps.hue + "deg) saturate(1.5) drop-shadow(0 0 6px rgba(255,190,80,.85))";
     else if(ps.fil) el.firstChild.style.filter = ps.fil;
   }
-  el.style.left = from.x + "px"; el.style.bottom = (140 * hf() + 30) + "px";
+  el.style.transform = "translateX(" + Math.round(from.x) + "px)"; el.style.bottom = (140 * hf() + 30) + "px";
   field.appendChild(el);
   // tia lửa ở nòng bắn
   spawnFx(FXIMG.glow, from.x + 24 * dir, 54, 128 * hf(), { dur:0.22, s0:0.5, s1:1.1, maxO:0.9, hue:ps.hue });
@@ -16691,7 +16709,7 @@ function updateBattle(dt){
   for(let i = projectiles.length - 1; i >= 0; i--){
     const p = projectiles[i];
     if(!p.target || !p.target.alive){ p.el.remove(); projectiles.splice(i, 1); continue; }
-    p.x += (p.spd || 640) * (p.dir || 1) * dt; p.el.style.left = p.x + "px";
+    p.x += (p.spd || 640) * (p.dir || 1) * dt; p.el.style.transform = "translateX(" + Math.round(p.x) + "px)";
     if(p.spin){ p.rot = (p.rot || 0) + dt * 560; const im = p.el.firstChild; if(im) im.style.transform = "translate(-46%, 50%) rotate(" + p.rot + "deg)"; }
     const pnow = performance.now();
     if(!LITE() && pnow - (p.trailAt || 0) > (IS_MOBILE ? 100 : 42)){ p.trailAt = pnow; spawnFx(FXIMG.glow, p.x - 8 * (p.dir || 1), 30, 128 * hf(), { dur:0.3, s0:0.5, s1:0.9, maxO:0.55, hue:p.hue || 0 }); }
